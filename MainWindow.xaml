@@ -1,0 +1,55 @@
+﻿<Window x:Class="BiltekMultiTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:BiltekMultiTool"
+        mc:Ignorable="d"
+        Title="Biltek Multi Tool" Height="550" Width="500"
+        WindowStartupLocation="CenterScreen"
+        >
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Başlık -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,24">
+            <TextBlock Text="Biltek Multi Tool"
+                       FontSize="22" FontWeight="Bold" Foreground="#1A1A2E"/>
+            <!--<TextBlock Text="Yaygın Windows sorunlarını tek tıkla çözün"
+                       FontSize="13" Foreground="#6B7280" Margin="0,4,0,0"/>-->
+        </StackPanel>
+
+        <!-- Buton 1: Yeniden başlatma gerektirmeyen -->
+        <Button Grid.Row="1"
+                x:Name="BtnWindowsActivation"
+                Content="Windows/Office Aktivasyonu"
+                Style="{StaticResource PrimaryButton}"
+                Margin="0,0,0,12"
+                Click="BtnWindowsActivation_Click" Cursor="Hand"/>
+
+        <!-- Log başlığı -->
+        <TextBlock Grid.Row="2" Text="İşlem Günlüğü"
+                   FontSize="12" FontWeight="SemiBold"
+                   Foreground="#6B7280" Margin="0,0,0,6"/>
+
+        <!-- Log kutusu -->
+        <Border Grid.Row="3" Background="{StaticResource LogBackground}" CornerRadius="10">
+            <TextBox x:Name="TxtLog"
+                     Background="Transparent"
+                     Foreground="{StaticResource LogText}"
+                     BorderThickness="0"
+                     FontFamily="Consolas"
+                     FontSize="12"
+                     Padding="14"
+                     IsReadOnly="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     AcceptsReturn="True"/>
+        </Border>
+    </Grid>
+</Window>
