@@ -102,7 +102,44 @@ namespace BiltekMultiTool
             );
             SetButtonsEnabled(true);
         }
-
+        private async void BtnKonukErisimi_Click(object sender, RoutedEventArgs e)
+        {
+            SetButtonsEnabled(false);
+            Log("Ağ konuk erişimi düzeltme başlatılıyor...");
+            string command = @"
+                Set-SmbClientConfiguration -RequireSecuritySignature $false -Force
+                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" AllowInsecureGuestAuth -Value 0 -Force
+                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" RequireSecureNegotiate -Value 0 -Force
+                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" RequireSecuritySignature -Value 0 -Force
+                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" EnableSecuritySignature -Value 0 -Force
+            ";
+            var (success, _) = await RunFixWithLiveOutputAsync(
+                command,
+                line => Log(line)
+            );
+            if(success)
+                Log("Ağ konuk erişimi düzeltildi.");
+            else
+                Log("Ağ konuk erişimi düzeltilemedi.");
+            SetButtonsEnabled(true);
+        }
+        private async void BtnYaziciDuzeltme_Click(object sender, RoutedEventArgs e)
+        {
+            SetButtonsEnabled(false);
+            Log("Yazıcı düzeltme başlatılıyor...");
+            string command = @"
+                Set-ItemProperty -Path ""HKLM:\SYSTEM\SYSTEM\CurrentControlSet\Control\Print"" RpcAuthnLevelPrivacyEnabled -Value 0 -Force
+            ";
+            var (success, _) = await RunFixWithLiveOutputAsync(
+                command,
+                line => Log(line)
+            );
+            if (success)
+                Log("Yazıcı düzeltme tamamlandi.");
+            else
+                Log("Yazıcı düzeltme başarısız.");
+            SetButtonsEnabled(true);
+        } 
         private async Task<(bool success, string output)> RunFixWithLiveOutputAsync(string command, Action<string> onLogLine)
         {
             var outputBuilder = new System.Text.StringBuilder();
