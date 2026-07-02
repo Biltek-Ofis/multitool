@@ -40,10 +40,10 @@ namespace BiltekMultiTool
             string command = @"
                 $ProgressPreference = 'SilentlyContinue'
                 irm ""https://get.activated.win/"" | iex
-                Write-Output 'İşlem Tamamlandı'
+                Write-Output 'Islem Tamamlandi'
             ";
             var (success, _) = await RunFixWithLiveOutputAsync(
-                "irm https://get.activated.win/ | iex",
+                command,
                 line => Log(line)
             );
             if (!success)
@@ -51,26 +51,59 @@ namespace BiltekMultiTool
             SetButtonsEnabled(true);
         }
 
-        private async void BtnResetWinsock_Click(object sender, RoutedEventArgs e)
+        private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
-            /*Log("Ağ bileşenleri (Winsock) sıfırlanıyor...");
-            bool success = await RunFixAsync("netsh", "winsock reset", out string output);
+            SetButtonsEnabled(false);
+            Log("Program kurulumları başlatılıyor...");
 
-            if (success)
-            {
-                Log("Winsock sıfırlandı. Yeniden başlatma gerekiyor.");
-                AskForRestart();
-            }
-            else
-            {
-                Log("Hata: " + output);
-                MessageBox.Show("İşlem sırasında bir hata oluştu.",
-                    "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
-            }*/
+            Log("Abode Reader kurulumu başlatılıyor...");
+            string reader = ResourceManager.ExtractResourceToTemp("BiltekMultiTool.Resources.Reader.exe", "Reader.exe");
+            RunApp(reader);
+
+            string bit = ResourceManager.Is64BitOS ? "64" : "32";
+
+            Log("Office 2024 " + bit + " Bit kurulumu başlatılıyor...");
+            string office = ResourceManager.ExtractResourceToTemp("BiltekMultiTool.Resources.Office_x" + bit + ".exe", "Office_x" + bit + ".exe");
+            RunApp(office);
+
+
+            Log("Gerekli programların kurulumu başlatılıyor...");
+            string extractedPath = ResourceManager.ExtractResourceToTemp("BiltekMultiTool.Resources.Ninite.exe", "Ninite.exe");
+            RunApp(extractedPath);
+
+
+            Log("BiltekDesk kurulumu başlatılıyor...");
+            string command = @"
+                $ProgressPreference = 'SilentlyContinue'
+
+                $url = 'https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe'
+                $installerPath = ""$env:TEMP\BiltekDesk.exe""
+
+                Write-Output 'İndirme basliyor...'
+                Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
+                Write-Output 'İndirme tamamlandi.'
+
+                Write-Output 'Kurulum basliyor...'
+                $process = Start-Process -FilePath $installerPath -ArgumentList '--silent-install' -Wait -PassThru -NoNewWindow
+
+                if ($process.ExitCode -eq 0) {
+                    Write-Output 'Kurulum basariyla tamamlandi.'
+                    exit 0
+                } else {
+                    Write-Error ""Kurulum basarisiz. Exit code: $($process.ExitCode)""
+                    exit 1
+                }
+            ";
+            var (success, _) = await RunFixWithLiveOutputAsync(
+                command,
+                (line) => {
+
+                }
+            );
+            SetButtonsEnabled(true);
         }
 
-        private async Task<(bool success, string output)> RunFixWithLiveOutputAsync(
-    string command, Action<string> onLogLine)
+        private async Task<(bool success, string output)> RunFixWithLiveOutputAsync(string command, Action<string> onLogLine)
         {
             var outputBuilder = new System.Text.StringBuilder();
             var tcs = new TaskCompletionSource<bool>();
@@ -129,6 +162,27 @@ namespace BiltekMultiTool
 
             return (process.ExitCode == 0, outputBuilder.ToString());
         }
+        private void RunApp(string appName)
+        {
+            RunApp(appName, "");
+        }
+        private void RunApp(string appName, string arguments)
+        {
+            var outputBuilder = new System.Text.StringBuilder();
+            var tcs = new TaskCompletionSource<bool>();
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = appName,
+                Arguments = arguments,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+
+            var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+
+            process.Start();
+        }
         private bool ShowMessage(string message)
         {
             if(string.IsNullOrWhiteSpace(message.Trim()))
@@ -172,7 +226,8 @@ namespace BiltekMultiTool
         }
         private void SetButtonsEnabled(bool enabled)
         {
-            BtnWindowsActivation.IsEnabled = enabled;
+            BtnWindowsActivation.IsEnabled
+                = BtnGerekliProgramlar.IsEnabled = enabled;
         }
     }
 }

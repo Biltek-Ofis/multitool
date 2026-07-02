@@ -15,30 +15,40 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="10"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
         <!-- Başlık -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,24">
+        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,24">
             <TextBlock Text="Biltek Multi Tool"
                        FontSize="22" FontWeight="Bold" Foreground="#1A1A2E"/>
             <!--<TextBlock Text="Yaygın Windows sorunlarını tek tıkla çözün"
                        FontSize="13" Foreground="#6B7280" Margin="0,4,0,0"/>-->
         </StackPanel>
-
-        <!-- Buton 1: Yeniden başlatma gerektirmeyen -->
         <Button Grid.Row="1"
+            Grid.Column="0"
+            x:Name="BtnGerekliProgramlar"
+            Content="Gerekli Programları Kur"
+            Style="{StaticResource PrimaryButton}"
+            Margin="0,0,0,12"
+            Click="BtnGerekliProgramlar_Click" Cursor="Hand"/>
+
+        <Button Grid.Row="1"
+                Grid.Column="2"
                 x:Name="BtnWindowsActivation"
                 Content="Windows/Office Aktivasyonu"
                 Style="{StaticResource PrimaryButton}"
                 Margin="0,0,0,12"
                 Click="BtnWindowsActivation_Click" Cursor="Hand"/>
-
-        <!-- Log başlığı -->
-        <TextBlock Grid.Row="2" Text="İşlem Günlüğü"
+        
+        <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="İşlem Günlüğü"
                    FontSize="12" FontWeight="SemiBold"
                    Foreground="#6B7280" Margin="0,0,0,6"/>
 
-        <!-- Log kutusu -->
-        <Border Grid.Row="3" Background="{StaticResource LogBackground}" CornerRadius="10">
+        <Border Grid.Row="3" Grid.ColumnSpan="3" Background="{StaticResource LogBackground}" CornerRadius="10">
             <TextBox x:Name="TxtLog"
                      Background="Transparent"
                      Foreground="{StaticResource LogText}"
