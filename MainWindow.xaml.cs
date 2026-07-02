@@ -139,7 +139,25 @@ namespace BiltekMultiTool
             else
                 Log("Yazıcı düzeltme başarısız.");
             SetButtonsEnabled(true);
-        } 
+        }
+        private async void BtnEksikOzellikler_Click(object sender, RoutedEventArgs e)
+        {
+            SetButtonsEnabled(false);
+            Log("Eksik özellikler yükleniyor...");
+            string command = @"
+                Get-AppXPackage -AllUsers | Where-Object { $_.InstallLocation -like '*SystemApps*' } | ForEach-Object { Add-AppxPackage -DisableDevelopmentMode -Register (Join-Path $_.InstallLocation 'AppXManifest.xml') }
+            ";
+            var (success, _) = await RunFixWithLiveOutputAsync(
+                command,
+                line => Log(line)
+            );
+            if (success)
+                Log("Eksik özellikler yüklendi.");
+            else
+                Log("Eksik özellikler yüklenemedi.");
+            SetButtonsEnabled(true);
+        }
+        
         private async Task<(bool success, string output)> RunFixWithLiveOutputAsync(string command, Action<string> onLogLine)
         {
             var outputBuilder = new System.Text.StringBuilder();
@@ -381,9 +399,10 @@ namespace BiltekMultiTool
         private void SetButtonsEnabled(bool enabled)
         {
             BtnWindowsActivation.IsEnabled
+                = BtnGerekliProgramlar.IsEnabled
                 = BtnYaziciDuzeltme.IsEnabled
                 = BtnKonukErisimi.IsEnabled
-                = BtnGerekliProgramlar.IsEnabled = enabled;
+                = BtnEksikOzellikler.IsEnabled = enabled;
         }
     }
 }

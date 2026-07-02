@@ -15,6 +15,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -66,11 +67,20 @@
             Margin="0,0,0,12"
             Click="BtnYaziciDuzeltme_Click" Cursor="Hand"/>
 
-        <TextBlock Grid.Row="4" Grid.ColumnSpan="3" Text="İşlem Günlüğü"
+        <Button Grid.Row="4"
+            Grid.Column="0"
+            Grid.ColumnSpan="3"
+            x:Name="BtnEksikOzellikler"
+            Content="Windows Eksik Özellikleri Yükle"
+            Style="{StaticResource PrimaryButton}"
+            Margin="0,0,0,12"
+            Click="BtnEksikOzellikler_Click" Cursor="Hand"/>
+
+        <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Text="İşlem Günlüğü"
                    FontSize="12" FontWeight="SemiBold"
                    Foreground="#6B7280" Margin="0,0,0,6"/>
 
-        <Border Grid.Row="5" Grid.ColumnSpan="3" Background="{StaticResource LogBackground}" CornerRadius="10">
+        <Border Grid.Row="6" Grid.ColumnSpan="3" Background="{StaticResource LogBackground}" CornerRadius="10">
             <TextBox x:Name="TxtLog"
                      Background="Transparent"
                      Foreground="{StaticResource LogText}"
