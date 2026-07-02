@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace BiltekMultiTool
 {
@@ -14,9 +15,11 @@ namespace BiltekMultiTool
         {
             // Assembly içindeki tüm resource isimlerini görmek istersen:
             // var names = Assembly.GetExecutingAssembly().GetManifestResourceNames();
-
-            string tempPath = Path.Combine(Path.GetTempPath(), outputFileName);
-
+            string appName = Assembly.GetEntryAssembly().GetName().Name;
+            string tempPath = Path.Combine(Path.GetTempPath(), appName + "-" + new Random().Next(1000).ToString(), outputFileName);
+            string directoryPath = Path.GetDirectoryName(tempPath);
+            if (!Directory.Exists(directoryPath))
+                Directory.CreateDirectory(directoryPath);
             var assembly = Assembly.GetExecutingAssembly();
 
             using (Stream resourceStream = assembly.GetManifestResourceStream(resourceName))

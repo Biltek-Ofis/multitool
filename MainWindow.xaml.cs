@@ -1,6 +1,9 @@
-﻿using System;
+﻿using Microsoft.Win32;
+using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -38,7 +41,7 @@ namespace BiltekMultiTool
             SetButtonsEnabled(true);
         }
 
-        private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
+        private void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
             SetButtonsEnabled(false);
             Log("Program kurulumları başlatılıyor...");
@@ -81,12 +84,15 @@ namespace BiltekMultiTool
                     exit 1
                 }
             ";
-            var (success, _) = await RunPowershell(
+            Task.Run(async () => await RunPowershell(
                 command,
-                (line) => {
-
+                (line) =>
+                {
+                    //BiltekDesk kurulumu sırasında logları yazdırma
                 }
-            );
+            ));
+
+            Log("Programlar çalıştırıldı...");
             SetButtonsEnabled(true);
         }
         private async void BtnKonukErisimi_Click(object sender, RoutedEventArgs e)
@@ -144,80 +150,60 @@ namespace BiltekMultiTool
                 Log("Eksik özellikler yüklenemedi.");
             SetButtonsEnabled(true);
         }
-        private async void BtnWin11EskiSagTik_Click(object sender, RoutedEventArgs e)
+        private void BtnWin11EskiSagTik_Click(object sender, RoutedEventArgs e)
         {
             SetButtonsEnabled(false);
             Log("Eski sağ tık menüsü etkinleştiriliyor...");
-            string command = @"
-reg add ""HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32"" /ve /f
-reg add ""HKEY_CURRENT_USER\Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32"" /f /ve
-echo Etkinlestirildi
-echo Windows Gezgini yeniden baslatiliyor...
-taskkill /f /im explorer.exe
-            ";
-            var (success, _) = await RunCMD(
-                command,
-                line => Log(line)
-            );
-            if (success)
+            try
             {
-                await Task.Delay(1000);
-                bool explorerSuccess = StartExplorer();
+                SetEmptyDefaultValue(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32");
+                SetEmptyDefaultValue(@"Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32");
 
-                Log(explorerSuccess
-                    ? "Eski sağ tık menüsü etkinleştirildi."
-                    : "Explorer yeniden başlatılamadı.");
+                RestartExplorer();
+                Log("Eski sağ tık menüsü etkinleştirildi.");
             }
-            else
+            catch (Exception ex)
+            {
+                Log(ex.Message);
                 Log("Eski sağ tık menüsü etkinleştirme başarısız.");
+            }
             SetButtonsEnabled(true);
         }
-        private async void BtnWin11YeniSagTik_Click(object sender, RoutedEventArgs e)
+        private void BtnWin11YeniSagTik_Click(object sender, RoutedEventArgs e)
         {
             SetButtonsEnabled(false);
             Log("Yeni sağ tık menüsü etkinleştiriliyor...");
-            string command = @"
-reg delete ""HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32"" /ve /f
-reg delete ""HKEY_CURRENT_USER\Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32"" /f /ve
-echo Etkinlestirildi
-echo Windows Gezgini yeniden baslatiliyor...
-taskkill /f /im explorer.exe
-            ";
-            var (success, _) = await RunCMD(
-                command,
-                line => Log(line)
-            );
-            if (success)
+            try
             {
-                await Task.Delay(1000);
-                bool explorerSuccess = StartExplorer();
+                DeleteDefaultValue(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32");
+                DeleteDefaultValue(@"Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32");
 
-                Log(explorerSuccess
-                    ? "Yeni sağ tık menüsü etkinleştirildi."
-                    : "Explorer yeniden başlatılamadı.");
+                RestartExplorer();
+                Log("Yeni sağ tık menüsü etkinleştirildi.");
             }
-            else
+            catch (Exception ex)
+            {
+                Log(ex.Message);
                 Log("Yeni sağ tık menüsü etkinleştirme başarısız.");
+            }
             SetButtonsEnabled(true);
         }
-        private Task<(bool success, string output)> RunCMD(string command, Action<string> onLogLine)
+        private void SetEmptyDefaultValue(string path)
         {
-            var outputBuilder = new System.Text.StringBuilder();
-            command = @"
-@echo off
-setlocal
+            using (RegistryKey baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
+            using (RegistryKey key = baseKey.CreateSubKey(path))
+            {
+                key?.SetValue("", "", RegistryValueKind.String);
+            }
+        }
 
-" + command;
-            string tempBatPath = System.IO.Path.Combine(
-                System.IO.Path.GetTempPath(), $"fix_{Guid.NewGuid()}.bat");
-
-            System.IO.File.WriteAllText(tempBatPath, "@chcp 65001 >nul\r\n" + command,
-                new System.Text.UTF8Encoding(false));
-            return RunAppShell(
-                "cmd",
-                "/c \"" + tempBatPath+"\"",
-                onLogLine
-            );
+        private void DeleteDefaultValue(string path)
+        {
+            using (RegistryKey baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
+            using (RegistryKey key = baseKey.OpenSubKey(path, writable: true))
+            {
+                key?.DeleteValue("", false);
+            }
         }
         private Task<(bool success, string output)> RunPowershell(string command, Action<string> onLogLine)
         {
@@ -307,11 +293,15 @@ setlocal
                 process.Dispose();
             }
         }
-        private bool StartExplorer()
+        private bool RestartExplorer()
         {
-
             try
             {
+                Process.GetProcessesByName("explorer").ToList().ForEach(p =>{
+                    p.Kill();
+                    p.WaitForExit(3000);
+                });
+                Thread.Sleep(1000);
                 Process.Start(Path.Combine(Environment.GetEnvironmentVariable("windir"), "explorer.exe"));
                 return true;
             } catch (Exception ex)
@@ -484,6 +474,8 @@ setlocal
                 = BtnGerekliProgramlar.IsEnabled
                 = BtnYaziciDuzeltme.IsEnabled
                 = BtnKonukErisimi.IsEnabled
+                = BtnWin11EskiSagTik.IsEnabled
+                = BtnWin11YeniSagTik.IsEnabled
                 = BtnEksikOzellikler.IsEnabled = enabled;
         }
     }
