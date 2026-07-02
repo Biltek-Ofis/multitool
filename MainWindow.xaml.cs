@@ -47,7 +47,7 @@ namespace BiltekMultiTool
                 line => Log(line)
             );
             if (!success)
-                Log("Crack başlatılamadı.");
+                Log("Windows aktivasyonu başlatılamadı.");
             SetButtonsEnabled(true);
         }
 
@@ -128,7 +128,7 @@ namespace BiltekMultiTool
             SetButtonsEnabled(false);
             Log("Yazıcı düzeltme başlatılıyor...");
             string command = @"
-                Set-ItemProperty -Path ""HKLM:\SYSTEM\SYSTEM\CurrentControlSet\Control\Print"" RpcAuthnLevelPrivacyEnabled -Value 0 -Force
+                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Control\Print"" RpcAuthnLevelPrivacyEnabled -Value 0 -Force
             ";
             var (success, _) = await RunFixWithLiveOutputAsync(
                 command,
@@ -143,9 +143,7 @@ namespace BiltekMultiTool
         private async Task<(bool success, string output)> RunFixWithLiveOutputAsync(string command, Action<string> onLogLine)
         {
             var outputBuilder = new System.Text.StringBuilder();
-            var tcs = new TaskCompletionSource<bool>();
 
-            // Komutu Base64'e çevir - hiçbir escaping sorunu kalmaz
             byte[] commandBytes = System.Text.Encoding.Unicode.GetBytes(command);
             string encodedCommand = Convert.ToBase64String(commandBytes);
 
@@ -167,12 +165,17 @@ namespace BiltekMultiTool
             {
                 if (e.Data != null)
                 {
-                    bool showMessage = ShowMessage(e.Data);
-                    if (!showMessage)
-                        return;
-                    outputBuilder.AppendLine(e.Data);
-                    // UI thread'e dispatch ederek anlık yazdır
-                    Dispatcher.Invoke(() => onLogLine(e.Data));
+                    if (!ShowMessage(e.Data)) return;
+
+                    if (e.Data.TrimStart().StartsWith("#<") || e.Data.TrimStart().StartsWith("<Objs"))
+                    {
+                        Dispatcher.Invoke(() => LogCliXmlProgress(e.Data, onLogLine));
+                    }
+                    else
+                    {
+                        outputBuilder.AppendLine(e.Data);
+                        Dispatcher.Invoke(() => onLogLine(e.Data));
+                    }
                 }
             };
 
@@ -180,24 +183,43 @@ namespace BiltekMultiTool
             {
                 if (e.Data != null)
                 {
-                    bool showMessage = ShowMessage(e.Data);
-                    if(!showMessage)
-                        return;
-                    outputBuilder.AppendLine("[HATA] " + e.Data);
-                    Dispatcher.Invoke(() => onLogLine("[HATA] " + e.Data));
+                    if (!ShowMessage(e.Data)) return;
+
+                    if (e.Data.TrimStart().StartsWith("#<") || e.Data.TrimStart().StartsWith("<Objs"))
+                    {
+                        Dispatcher.Invoke(() => LogCliXmlProgress(e.Data, onLogLine));
+                    }
+                    else
+                    {
+                        outputBuilder.AppendLine("[HATA] " + e.Data);
+                        Dispatcher.Invoke(() => onLogLine("[HATA] " + e.Data));
+                    }
                 }
             };
 
-            process.Exited += (s, e) => tcs.TrySetResult(true);
+            try
+            {
+                process.Start();
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
 
-            process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+                // KRİTİK: Exited event yerine, Task.Run içinde senkron WaitForExit() kullan.
+                // Bu, redirect edilmiş stream'lerin TAMAMEN flush olmasını garanti eder,
+                // Exited event'inin erken tetiklenip son satırları kaçırmasını önler.
+                await Task.Run(() => process.WaitForExit());
 
-            await tcs.Task;
-            process.WaitForExit();
-
-            return (process.ExitCode == 0, outputBuilder.ToString());
+                return (process.ExitCode == 0, outputBuilder.ToString());
+            }
+            catch (Exception ex)
+            {
+                // Process başlatılamazsa (dosya bulunamadı vb.) burada yakalanır
+                Dispatcher.Invoke(() => onLogLine("[HATA] Process başlatılamadı: " + ex.Message));
+                return (false, ex.Message);
+            }
+            finally
+            {
+                process.Dispose();
+            }
         }
         private void RunApp(string appName)
         {
@@ -224,11 +246,106 @@ namespace BiltekMultiTool
         {
             if(string.IsNullOrWhiteSpace(message.Trim()))
                 return false;
-            if (message.StartsWith("<Objs") 
-                || message.StartsWith("Need help? Check our homepage: https://massgrave.dev") 
-                || message.StartsWith("#< CLIXML"))
+            if (message.StartsWith("Need help? Check our homepage: https://massgrave.dev"))
                 return false;
             return true;
+        }
+        private void LogCliXmlProgress(string cliXmlLine, Action<string> onLogLine)
+        {
+            try
+            {
+                bool matchedAnything = false;
+
+                // 1) Progress bloklarını işle (önceki mantık aynen kalıyor)
+                var progressMatches = System.Text.RegularExpressions.Regex.Matches(
+                    cliXmlLine, @"<Obj S=""progress""[^>]*>(.*?)</Obj>",
+                    System.Text.RegularExpressions.RegexOptions.Singleline);
+
+                foreach (System.Text.RegularExpressions.Match objMatch in progressMatches)
+                {
+                    matchedAnything = true;
+                    string block = objMatch.Groups[1].Value;
+
+                    string activity = ExtractTag(block, "AV");
+                    string percent = ExtractTag(block, "PC");
+                    string status = ExtractTag(block, "T");
+                    string statusDesc = ExtractTag(block, "SD");
+
+                    if (string.IsNullOrWhiteSpace(activity)) continue;
+                    if (activity.Trim() == "Preparing modules for first use.") continue;
+
+                    string line;
+                    if (status == "Completed")
+                        line = $"[İlerleme] {activity} — Tamamlandı";
+                    else if (!string.IsNullOrEmpty(percent) && percent != "-1")
+                        line = $"[İlerleme] {activity} (%{percent})";
+                    else
+                        line = $"[İlerleme] {activity}";
+
+                    if (!string.IsNullOrWhiteSpace(statusDesc))
+                        line += $" — {statusDesc}";
+
+                    onLogLine(line);
+                }
+
+                // 2) Error / Warning / Verbose / Debug stream'lerini işle (EKSİK OLAN KISIM BUYDU)
+                var streamMatches = System.Text.RegularExpressions.Regex.Matches(
+                    cliXmlLine, @"<S S=""(?<stream>[^""]+)"">(?<content>.*?)</S>",
+                    System.Text.RegularExpressions.RegexOptions.Singleline);
+
+                foreach (System.Text.RegularExpressions.Match m in streamMatches)
+                {
+                    matchedAnything = true;
+                    string stream = m.Groups["stream"].Value;
+                    string content = DecodeClixmlString(m.Groups["content"].Value).Trim();
+
+                    if (string.IsNullOrWhiteSpace(content)) continue;
+
+                    switch (stream)
+                    {
+                        case "Error":
+                            onLogLine("[HATA] " + content);
+                            break;
+                        case "Warning":
+                            onLogLine("[UYARI] " + content);
+                            break;
+                        case "Verbose":
+                        case "Debug":
+                            onLogLine("[Detay] " + content);
+                            break;
+                            // "Information" stream'i istersen buraya ekleyebilirsin
+                    }
+                }
+
+                // Hiçbir şey eşleşmediyse (bilinmeyen bir CLIXML formatı), ham veriyi göster
+                if (!matchedAnything)
+                {
+                    //onLogLine("[İlerleme - ham veri] " + cliXmlLine);
+                }
+            }
+            catch
+            {
+                //onLogLine("[İlerleme - ham veri] " + cliXmlLine);
+            }
+        }
+        private string DecodeClixmlString(string input)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(
+                input, "_x([0-9A-Fa-f]{4})_",
+                m =>
+                {
+                    int code = Convert.ToInt32(m.Groups[1].Value, 16);
+                    return ((char)code).ToString();
+                })
+                .Replace("\r\n", " ")  // istersen satır sonlarını boşlukla birleştir
+                .Replace("\n", " ");
+        }
+
+        private string ExtractTag(string block, string tagName)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(
+                block, $@"<{tagName}(?:\s+N=""[^""]*"")?>(.*?)</{tagName}>");
+            return match.Success ? match.Groups[1].Value : string.Empty;
         }
         private void AskForRestart()
         {
@@ -264,6 +381,8 @@ namespace BiltekMultiTool
         private void SetButtonsEnabled(bool enabled)
         {
             BtnWindowsActivation.IsEnabled
+                = BtnYaziciDuzeltme.IsEnabled
+                = BtnKonukErisimi.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled = enabled;
         }
     }
