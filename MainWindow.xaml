@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:BiltekMultiTool"
         mc:Ignorable="d"
-        Title="Biltek Multi Tool" Height="550" Width="500"
+        Title="Biltek Multi Tool" Height="550" Width="550"
         WindowStartupLocation="CenterScreen"
         >
     <Grid Margin="28">
@@ -76,6 +76,22 @@
             Margin="0,0,0,12"
             Click="BtnEksikOzellikler_Click" Cursor="Hand"/>
 
+        <!--<Button Grid.Row="5"
+            Grid.Column="0"
+            x:Name="BtnWin11EskiSagTik"
+            Content="Windows Eski Sağ Tık Menüsü"
+            Style="{StaticResource PrimaryButton}"
+            Margin="0,0,0,12"
+            Click="BtnWin11EskiSagTik_Click" Cursor="Hand"/>
+
+        <Button Grid.Row="5"
+            Grid.Column="2"
+            x:Name="BtnWin11YeniSagTik"
+            Content="Windows Yeni Sağ Tık Menüsü"
+            Style="{StaticResource PrimaryButton}"
+            Margin="0,0,0,12"
+            Click="BtnWin11YeniSagTik_Click" Cursor="Hand"/>
+        -->
         <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Text="İşlem Günlüğü"
                    FontSize="12" FontWeight="SemiBold"
                    Foreground="#6B7280" Margin="0,0,0,6"/>

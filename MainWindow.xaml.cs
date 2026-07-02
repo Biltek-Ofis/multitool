@@ -1,21 +1,8 @@
 ﻿using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
-using System.Net;
-using System.Security.Policy;
-using System.Text;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace BiltekMultiTool
 {
@@ -42,7 +29,7 @@ namespace BiltekMultiTool
                 irm ""https://get.activated.win/"" | iex
                 Write-Output 'Islem Tamamlandi'
             ";
-            var (success, _) = await RunFixWithLiveOutputAsync(
+            var (success, _) = await RunPowershell(
                 command,
                 line => Log(line)
             );
@@ -94,7 +81,7 @@ namespace BiltekMultiTool
                     exit 1
                 }
             ";
-            var (success, _) = await RunFixWithLiveOutputAsync(
+            var (success, _) = await RunPowershell(
                 command,
                 (line) => {
 
@@ -113,7 +100,7 @@ namespace BiltekMultiTool
                 Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" RequireSecuritySignature -Value 0 -Force
                 Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" EnableSecuritySignature -Value 0 -Force
             ";
-            var (success, _) = await RunFixWithLiveOutputAsync(
+            var (success, _) = await RunPowershell(
                 command,
                 line => Log(line)
             );
@@ -130,7 +117,7 @@ namespace BiltekMultiTool
             string command = @"
                 Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Control\Print"" RpcAuthnLevelPrivacyEnabled -Value 0 -Force
             ";
-            var (success, _) = await RunFixWithLiveOutputAsync(
+            var (success, _) = await RunPowershell(
                 command,
                 line => Log(line)
             );
@@ -147,7 +134,7 @@ namespace BiltekMultiTool
             string command = @"
                 Get-AppXPackage -AllUsers | Where-Object { $_.InstallLocation -like '*SystemApps*' } | ForEach-Object { Add-AppxPackage -DisableDevelopmentMode -Register (Join-Path $_.InstallLocation 'AppXManifest.xml') }
             ";
-            var (success, _) = await RunFixWithLiveOutputAsync(
+            var (success, _) = await RunPowershell(
                 command,
                 line => Log(line)
             );
@@ -157,24 +144,105 @@ namespace BiltekMultiTool
                 Log("Eksik özellikler yüklenemedi.");
             SetButtonsEnabled(true);
         }
-        
-        private async Task<(bool success, string output)> RunFixWithLiveOutputAsync(string command, Action<string> onLogLine)
+        private async void BtnWin11EskiSagTik_Click(object sender, RoutedEventArgs e)
+        {
+            SetButtonsEnabled(false);
+            Log("Eski sağ tık menüsü etkinleştiriliyor...");
+            string command = @"
+reg add ""HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32"" /ve /f
+reg add ""HKEY_CURRENT_USER\Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32"" /f /ve
+echo Etkinlestirildi
+echo Windows Gezgini yeniden baslatiliyor...
+taskkill /f /im explorer.exe
+            ";
+            var (success, _) = await RunCMD(
+                command,
+                line => Log(line)
+            );
+            if (success)
+            {
+                await Task.Delay(1000);
+                bool explorerSuccess = StartExplorer();
+
+                Log(explorerSuccess
+                    ? "Eski sağ tık menüsü etkinleştirildi."
+                    : "Explorer yeniden başlatılamadı.");
+            }
+            else
+                Log("Eski sağ tık menüsü etkinleştirme başarısız.");
+            SetButtonsEnabled(true);
+        }
+        private async void BtnWin11YeniSagTik_Click(object sender, RoutedEventArgs e)
+        {
+            SetButtonsEnabled(false);
+            Log("Yeni sağ tık menüsü etkinleştiriliyor...");
+            string command = @"
+reg delete ""HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32"" /ve /f
+reg delete ""HKEY_CURRENT_USER\Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32"" /f /ve
+echo Etkinlestirildi
+echo Windows Gezgini yeniden baslatiliyor...
+taskkill /f /im explorer.exe
+            ";
+            var (success, _) = await RunCMD(
+                command,
+                line => Log(line)
+            );
+            if (success)
+            {
+                await Task.Delay(1000);
+                bool explorerSuccess = StartExplorer();
+
+                Log(explorerSuccess
+                    ? "Yeni sağ tık menüsü etkinleştirildi."
+                    : "Explorer yeniden başlatılamadı.");
+            }
+            else
+                Log("Yeni sağ tık menüsü etkinleştirme başarısız.");
+            SetButtonsEnabled(true);
+        }
+        private Task<(bool success, string output)> RunCMD(string command, Action<string> onLogLine)
+        {
+            var outputBuilder = new System.Text.StringBuilder();
+            command = @"
+@echo off
+setlocal
+
+" + command;
+            string tempBatPath = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(), $"fix_{Guid.NewGuid()}.bat");
+
+            System.IO.File.WriteAllText(tempBatPath, "@chcp 65001 >nul\r\n" + command,
+                new System.Text.UTF8Encoding(false));
+            return RunAppShell(
+                "cmd",
+                "/c \"" + tempBatPath+"\"",
+                onLogLine
+            );
+        }
+        private Task<(bool success, string output)> RunPowershell(string command, Action<string> onLogLine)
+        {
+            byte[] commandBytes = System.Text.Encoding.Unicode.GetBytes(command);
+            string encodedCommand = Convert.ToBase64String(commandBytes);
+            return RunAppShell(
+                "powershell.exe", 
+                $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}",
+                onLogLine
+            );
+        }
+        private async Task<(bool success, string output)> RunAppShell(string app, string arguments, Action<string> onLogLine)
         {
             var outputBuilder = new System.Text.StringBuilder();
 
-            byte[] commandBytes = System.Text.Encoding.Unicode.GetBytes(command);
-            string encodedCommand = Convert.ToBase64String(commandBytes);
-
             var psi = new ProcessStartInfo
             {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}",
+                FileName = app,
+                Arguments = arguments,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
                 StandardOutputEncoding = System.Text.Encoding.UTF8,
-                StandardErrorEncoding = System.Text.Encoding.UTF8
+                StandardErrorEncoding = System.Text.Encoding.UTF8,
             };
 
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
@@ -237,6 +305,20 @@ namespace BiltekMultiTool
             finally
             {
                 process.Dispose();
+            }
+        }
+        private bool StartExplorer()
+        {
+
+            try
+            {
+                Process.Start(Path.Combine(Environment.GetEnvironmentVariable("windir"), "explorer.exe"));
+                return true;
+            } catch (Exception ex)
+            {
+                Log(ex.Message);
+                return false;
+
             }
         }
         private void RunApp(string appName)
