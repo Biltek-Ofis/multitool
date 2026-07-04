@@ -47,20 +47,19 @@ namespace BiltekMultiTool
             Log("Program kurulumları başlatılıyor...");
 
             Log("Abode Reader kurulumu başlatılıyor...");
-            string reader = ResourceManager.ExtractResourceToTemp("BiltekMultiTool.Resources.Reader.exe", "Reader.exe");
+            string reader = ResourceManager.ExtractToTemp("BiltekMultiTool.Resources.Reader.exe", "Reader.exe");
             RunApp(reader);
 
             string bit = ResourceManager.Is64BitOS ? "64" : "32";
 
             Log("Office 2024 " + bit + " Bit kurulumu başlatılıyor...");
-            string office = ResourceManager.ExtractResourceToTemp("BiltekMultiTool.Resources.Office_x" + bit + ".exe", "Office_x" + bit + ".exe");
+            string office = ResourceManager.ExtractToTemp("BiltekMultiTool.Resources.Office_x" + bit + ".exe", "Office_x" + bit + ".exe");
             RunApp(office);
 
 
             Log("Gerekli programların kurulumu başlatılıyor...");
-            string extractedPath = ResourceManager.ExtractResourceToTemp("BiltekMultiTool.Resources.Ninite.exe", "Ninite.exe");
+            string extractedPath = ResourceManager.ExtractToTemp("BiltekMultiTool.Resources.Ninite.exe", "Ninite.exe");
             RunApp(extractedPath);
-
 
             Log("BiltekDesk kurulumu başlatılıyor...");
             string command = @"
@@ -91,6 +90,9 @@ namespace BiltekMultiTool
                     //BiltekDesk kurulumu sırasında logları yazdırma
                 }
             ));
+
+            Log("Anydesk kurulumu başlatılıyor...");
+            string anyDesk = ResourceManager.ExtractToDeskTop("BiltekMultiTool.Resources.AnyDesk.exe", "AnyDesk.exe");
 
             Log("Programlar çalıştırıldı...");
             SetButtonsEnabled(true);

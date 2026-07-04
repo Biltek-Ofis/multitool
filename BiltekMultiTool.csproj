@@ -123,5 +123,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\Office_x32.exe" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\AnyDesk.exe" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
