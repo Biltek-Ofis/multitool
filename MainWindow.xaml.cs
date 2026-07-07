@@ -44,39 +44,51 @@ namespace BiltekMultiTool
                 Log("Windows aktivasyonu başlatılamadı.");
             SetButtonsEnabled(true);
         }
+        private string NameRaw(string name)
+        {
+            string nameRaw = name;
+            if (nameRaw.EndsWith("_x64"))
+                nameRaw = nameRaw.Remove(nameRaw.Length - 4);
+
+            if (nameRaw.EndsWith("_x32"))
+                nameRaw = nameRaw.Remove(nameRaw.Length - 4);
+            return nameRaw;
+        }
         private string DownloadAndMoveToDesktop(string link, string name, string args = "")
         {
+            string nameRaw = NameRaw(name);
             return @"
                 $ProgressPreference = 'SilentlyContinue'
                 $url = '" + link + @"'
                 $desktopPath = [Environment]::GetFolderPath('Desktop')
-                $installerPath = ""$desktopPath\" + name + @".exe""
-                Write-Output '" + name + @" indirmesi basliyor...'
+                $installerPath = ""$desktopPath\" + nameRaw + @".exe""
+                Write-Output '" + nameRaw + @" indirmesi basliyor...'
                 Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
-                Write-Output '" + name + @" masaustune indirildi.'
+                Write-Output '" + nameRaw + @" masaustune indirildi.'
                 exit 0
             ";
         }
         private string DownloadAndRunCommand(string link, string name, string args = "")
         {
+            string nameRaw = NameRaw(name);
             return @"
                 $ProgressPreference = 'SilentlyContinue'
 
                 $url = '" + link + @"'
                 $installerPath = ""$env:TEMP\" + name + @".exe""
 
-                Write-Output '" + name + @" indirmesi basliyor...'
+                Write-Output '" + nameRaw + @" indirmesi basliyor...'
                 Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
-                Write-Output '" + name + @" indirmesi tamamlandi.'
+                Write-Output '" + nameRaw + @" indirmesi tamamlandi.'
 
-                Write-Output '" + name + @" kurulumu basliyor...'
+                Write-Output '" + nameRaw + @" kurulumu basliyor...'
                 $process = Start-Process -FilePath $installerPath " + (args.Length > 0 ? "-ArgumentList '" + args + "'" : "") + @" -Wait -PassThru -NoNewWindow
 
                 if ($process.ExitCode -eq 0) {
-                    Write-Output " + name + @"' kurulumu basariyla tamamlandi.'
+                    Write-Output " + nameRaw + @"' kurulumu basariyla tamamlandi.'
                     exit 0
                 } else {
-                    Write-Error """ + name + @"' kurulumu basarisiz. Exit code: $($process.ExitCode)""
+                    Write-Error """ + nameRaw + @"' kurulumu basarisiz. Exit code: $($process.ExitCode)""
                     exit 1
                 }
             ";
@@ -85,6 +97,20 @@ namespace BiltekMultiTool
         {
             SetButtonsEnabled(false);
             Log("Program kurulumları başlatılıyor...");
+
+            Log("BiltekDesk kurulumu basliyor...");
+            string biltekDeskCommand = DownloadAndRunCommand(
+                "https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe",
+                "BiltekDesk",
+                "--silent-install"
+            );
+            _ = Task.Run(async () => await RunPowershell(
+                biltekDeskCommand,
+                (line) =>
+                {
+                    //BiltekDesk kurulumu sırasında logları yazdırma
+                }
+            ));
 
             var xmlBuilder = new StringBuilder();
 
@@ -99,7 +125,6 @@ namespace BiltekMultiTool
                         xmlBuilder.AppendLine(line.Trim());
                 }
             );
-            Log("Programlar indiriliyor..");
             if (successLinks)
             {
                 var serializer = new XmlSerializer(typeof(DownloadList));
@@ -128,19 +153,6 @@ namespace BiltekMultiTool
             else
                 Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
 
-            Log("BiltekDesk kurulumu başlatılıyor...");
-            string biltekDeskCommand = DownloadAndRunCommand(
-                "https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe",
-                "BiltekDesk",
-                "--silent-install"
-            );
-            _ = Task.Run(async () => await RunPowershell(
-                biltekDeskCommand,
-                (line) =>
-                {
-                    //BiltekDesk kurulumu sırasında logları yazdırma
-                }
-            ));
             
             SetButtonsEnabled(true);
         }
