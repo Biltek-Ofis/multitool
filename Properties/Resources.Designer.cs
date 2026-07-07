@@ -59,55 +59,5 @@ namespace BiltekMultiTool.Properties {
                 resourceCulture = value;
             }
         }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Byte[].
-        /// </summary>
-        internal static byte[] AnyDesk {
-            get {
-                object obj = ResourceManager.GetObject("AnyDesk", resourceCulture);
-                return ((byte[])(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Byte[].
-        /// </summary>
-        internal static byte[] Ninite {
-            get {
-                object obj = ResourceManager.GetObject("Ninite", resourceCulture);
-                return ((byte[])(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Byte[].
-        /// </summary>
-        internal static byte[] Office_x32 {
-            get {
-                object obj = ResourceManager.GetObject("Office_x32", resourceCulture);
-                return ((byte[])(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Byte[].
-        /// </summary>
-        internal static byte[] Office_x64 {
-            get {
-                object obj = ResourceManager.GetObject("Office_x64", resourceCulture);
-                return ((byte[])(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Byte[].
-        /// </summary>
-        internal static byte[] Reader {
-            get {
-                object obj = ResourceManager.GetObject("Reader", resourceCulture);
-                return ((byte[])(obj));
-            }
-        }
     }
 }

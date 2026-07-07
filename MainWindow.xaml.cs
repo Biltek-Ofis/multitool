@@ -1,11 +1,15 @@
 ﻿using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Xml.Linq;
+using System.Xml.Serialization;
 
 namespace BiltekMultiTool
 {
@@ -40,82 +44,174 @@ namespace BiltekMultiTool
                 Log("Windows aktivasyonu başlatılamadı.");
             SetButtonsEnabled(true);
         }
+        private string DownloadAndMoveToDesktop(string link, string name, string args = "")
+        {
+            return @"
+                $ProgressPreference = 'SilentlyContinue'
+                $url = '" + link + @"'
+                $desktopPath = [Environment]::GetFolderPath('Desktop')
+                $installerPath = ""$desktopPath\" + name + @".exe""
+                Write-Output '" + name + @" indirmesi basliyor...'
+                Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
+                Write-Output '" + name + @" masaustune indirildi.'
+                exit 0
+            ";
+        }
+        private string DownloadAndRunCommand(string link, string name, string args = "")
+        {
+            return @"
+                $ProgressPreference = 'SilentlyContinue'
 
-        private void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
+                $url = '" + link + @"'
+                $installerPath = ""$env:TEMP\" + name + @".exe""
+
+                Write-Output '" + name + @" indirmesi basliyor...'
+                Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
+                Write-Output '" + name + @" indirmesi tamamlandi.'
+
+                Write-Output '" + name + @" kurulumu basliyor...'
+                $process = Start-Process -FilePath $installerPath " + (args.Length > 0 ? "-ArgumentList '" + args + "'" : "") + @" -Wait -PassThru -NoNewWindow
+
+                if ($process.ExitCode -eq 0) {
+                    Write-Output " + name + @"' kurulumu basariyla tamamlandi.'
+                    exit 0
+                } else {
+                    Write-Error """ + name + @"' kurulumu basarisiz. Exit code: $($process.ExitCode)""
+                    exit 1
+                }
+            ";
+        }
+        private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
             SetButtonsEnabled(false);
             Log("Program kurulumları başlatılıyor...");
 
-            Log("Abode Reader kurulumu başlatılıyor...");
-            string reader = ResourceManager.ExtractToTemp("BiltekMultiTool.Resources.Reader.exe", "Reader.exe");
-            RunApp(reader);
+            var xmlBuilder = new StringBuilder();
 
-            string bit = ResourceManager.Is64BitOS ? "64" : "32";
+            string bit = Environment.Is64BitOperatingSystem ? "64" : "32";
 
-            Log("Office 2024 " + bit + " Bit kurulumu başlatılıyor...");
-            string office = ResourceManager.ExtractToTemp("BiltekMultiTool.Resources.Office_x" + bit + ".exe", "Office_x" + bit + ".exe");
-            RunApp(office);
+            string commandLinks = "(Invoke-RestMethod -Uri \"https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/x" + bit + ".xml\").OuterXml";
+            var (successLinks, _) = await RunPowershell(
+                commandLinks,
+                (line) =>
+                {
+                    if (!string.IsNullOrWhiteSpace(line.Trim()))
+                        xmlBuilder.AppendLine(line.Trim());
+                }
+            );
+            Log("Programlar indiriliyor..");
+            if (successLinks)
+            {
+                var serializer = new XmlSerializer(typeof(DownloadList));
+                using (var reader = new StringReader(xmlBuilder.ToString()))
+                {
+                    var result = (DownloadList)serializer.Deserialize(reader);
+                    foreach (var item in result.Items)
+                    {
+                        string name = Path.GetFileNameWithoutExtension(item.DownloadUrl);
+                        string command = "";
+                        if (item.Type == "run")
+                            command = DownloadAndRunCommand(item.DownloadUrl, name);
+                        else if (item.Type == "desktop")
+                            command = DownloadAndMoveToDesktop(item.DownloadUrl, name);
+                        if (command.Length == 0)
+                            continue;
 
+                        _ = Task.Run(async () => await RunPowershell(
+                            command,
+                            (line) => Log(line)
+                        ));
+                    }
+                }
 
-            Log("Gerekli programların kurulumu başlatılıyor...");
-            string extractedPath = ResourceManager.ExtractToTemp("BiltekMultiTool.Resources.Ninite.exe", "Ninite.exe");
-            RunApp(extractedPath);
+            }
+            else
+                Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
 
             Log("BiltekDesk kurulumu başlatılıyor...");
-            string command = @"
-                $ProgressPreference = 'SilentlyContinue'
-
-                $url = 'https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe'
-                $installerPath = ""$env:TEMP\BiltekDesk.exe""
-
-                Write-Output 'İndirme basliyor...'
-                Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
-                Write-Output 'İndirme tamamlandi.'
-
-                Write-Output 'Kurulum basliyor...'
-                $process = Start-Process -FilePath $installerPath -ArgumentList '--silent-install' -Wait -PassThru -NoNewWindow
-
-                if ($process.ExitCode -eq 0) {
-                    Write-Output 'Kurulum basariyla tamamlandi.'
-                    exit 0
-                } else {
-                    Write-Error ""Kurulum basarisiz. Exit code: $($process.ExitCode)""
-                    exit 1
-                }
-            ";
-            Task.Run(async () => await RunPowershell(
-                command,
+            string biltekDeskCommand = DownloadAndRunCommand(
+                "https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe",
+                "BiltekDesk",
+                "--silent-install"
+            );
+            _ = Task.Run(async () => await RunPowershell(
+                biltekDeskCommand,
                 (line) =>
                 {
                     //BiltekDesk kurulumu sırasında logları yazdırma
                 }
             ));
-
-            Log("Anydesk kurulumu başlatılıyor...");
-            string anyDesk = ResourceManager.ExtractToDeskTop("BiltekMultiTool.Resources.AnyDesk.exe", "AnyDesk.exe");
-
-            Log("Programlar çalıştırıldı...");
+            
             SetButtonsEnabled(true);
         }
+        List<(string key, int value)> lanmanList = new List<(string key, int value)>
+        {
+            ("AllowInsecureGuestAuth", 1),
+            ("RequireSecureNegotiate", 0),
+            ("RequireSecuritySignature", 0),
+            ("EnableSecuritySignature", 0),
+        };
         private async void BtnKonukErisimi_Click(object sender, RoutedEventArgs e)
         {
             SetButtonsEnabled(false);
             Log("Ağ konuk erişimi düzeltme başlatılıyor...");
-            string command = @"
-                Set-SmbClientConfiguration -RequireSecuritySignature $false -Force
-                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" AllowInsecureGuestAuth -Value 0 -Force
-                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" RequireSecureNegotiate -Value 0 -Force
-                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" RequireSecuritySignature -Value 0 -Force
-                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"" EnableSecuritySignature -Value 0 -Force
-            ";
-            var (success, _) = await RunPowershell(
-                command,
-                line => Log(line)
-            );
-            if(success)
-                Log("Ağ konuk erişimi düzeltildi.");
-            else
+            try
+            { 
+                foreach (var item in lanmanList)
+                {
+                    SetRegValue(
+                        RegistryHive.LocalMachine,
+                        @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters",
+                        item.key,
+                        item.value
+                    );
+                    if (item.key == "AllowInsecureGuestAuth")
+                    {
+                        SetRegValue(
+                            RegistryHive.LocalMachine,
+                            @"SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation",
+                            item.key,
+                            item.value
+                        );
+                    }
+                    
+                }
+                string command = @"Set-SmbClientConfiguration -RequireSecuritySignature $false -EnableSecuritySignature $false -Force";
+                var (success, _) = await RunPowershell(
+                    command,
+                    line => Log(line)
+                );
+                if (success)
+                {
+                    Log("Ağ konuk erişimi düzeltildi. Son adım olarak. Şunları yapın:");
+                    Log("\n       Açılan Yere Grup İlkesi düzenleyicisinde");
+                    Log("\n       Soldan:");
+                    Log("\n         Bilgisayar Yapılandırması > Yönetim şablonları > Ağ > Lanman İş İstansyonu");
+                    Log("\n       Sağ tarafa geçip:");
+                    Log("\n         \"Güvenli olmayan konuk oturum açma işlemlerini etkinleştir\"");
+                    Log("\n         Seçeneğine çift tıklayıp etkin olarak ayarlayın.");
+                    Log("\n         Daha sonra alttan \"Uygula\" sonra \"Tamam\"a tıklayın");
+                    var (success2, _) = await RunPowershell(
+                        "Start-Process gpedit.msc",
+                        line => Log(line)
+                    );
+                    if (success2)
+                    {
+                        Log("Ağ konuk erişimi düzeltildi. Restart gerekli.");
+                        //AskForRestart();
+                    }
+                    else
+                        throw new Exception();
+                }
+                else
+                    throw new Exception();
+            }
+            catch (Exception ex)
+            {
                 Log("Ağ konuk erişimi düzeltilemedi.");
+                Log(ex.Message);
+            }
+            
             SetButtonsEnabled(true);
         }
         private async void BtnYaziciDuzeltme_Click(object sender, RoutedEventArgs e)
@@ -190,22 +286,54 @@ namespace BiltekMultiTool
             }
             SetButtonsEnabled(true);
         }
-        private void SetEmptyDefaultValue(string path)
+        private bool SetRegValue(RegistryHive registry, string path, string key, object value, RegistryValueKind kind = RegistryValueKind.DWord)
         {
-            using (RegistryKey baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
-            using (RegistryKey key = baseKey.CreateSubKey(path))
+            try
             {
-                key?.SetValue("", "", RegistryValueKind.String);
+                using (RegistryKey baseKey = RegistryKey.OpenBaseKey(registry, RegistryView.Registry64))
+                using (RegistryKey subKey = baseKey.CreateSubKey(path))
+                {
+                    if (subKey == null)
+                    {
+                        return false;
+                    }
+                    subKey.SetValue(key, value, kind);
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
             }
         }
-
-        private void DeleteDefaultValue(string path)
+        private bool DeleteRegValue(RegistryHive registry, string path, string key)
         {
-            using (RegistryKey baseKey = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
-            using (RegistryKey key = baseKey.OpenSubKey(path, writable: true))
+            try
             {
-                key?.DeleteValue("", false);
+                using (RegistryKey baseKey = RegistryKey.OpenBaseKey(registry, RegistryView.Registry64))
+                using (RegistryKey subKey = baseKey.OpenSubKey(path, writable: true))
+                {
+                    if (subKey == null)
+                    {
+                        return false;
+                    }
+                    subKey.DeleteValue(key, false);
+                }
+                return true;
             }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+        private bool SetEmptyDefaultValue(string path)
+        {
+            return SetRegValue(RegistryHive.CurrentUser, path, "", "", RegistryValueKind.String);
+        }
+
+        private bool DeleteDefaultValue(string path)
+        {
+            return DeleteRegValue(RegistryHive.CurrentUser, path, "");
         }
         private Task<(bool success, string output)> RunPowershell(string command, Action<string> onLogLine)
         {
