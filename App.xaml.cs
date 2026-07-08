@@ -1,14 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Data;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Xml.Serialization;
+﻿using System.Windows;
 
 namespace BiltekMultiTool
 {
@@ -17,37 +7,5 @@ namespace BiltekMultiTool
     /// </summary>
     public partial class App : Application
     {
-
-        private async void Application_Startup(object sender, StartupEventArgs e)
-        {
-            bool hasUpdate = await CheckUpdate();
-            if (hasUpdate)
-            {
-                ProgramHandler.UpdateAndRestart();
-            }
-            else
-            {
-                SifreWindow sifreWindow = new SifreWindow();
-                sifreWindow.Show();
-            }
-        }
-        public async static Task<bool> CheckUpdate()
-        {
-            RootObject rootObject = await Utils.GetMetaFile();
-            if (rootObject != null)
-            {
-                Version appVersion = Assembly.GetEntryAssembly().GetName().Version;
-                Console.WriteLine($"{appVersion}");
-                Console.WriteLine(rootObject.Version);
-                if ($"{appVersion}" != rootObject.Version)
-                {
-                    return true;
-                }
-                return false;
-            }
-            return false;
-        }
     }
-
-
 }

@@ -4,13 +4,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Reflection;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Xml.Serialization;
 
 namespace BiltekMultiTool
 {
@@ -22,6 +18,16 @@ namespace BiltekMultiTool
         public MainWindow()
         {
             InitializeComponent();
+            Task.Run(async () =>
+            {
+                await ProgramHandler.CheckUpdate(() =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        ProgramHandler.Update();
+                    });
+                });
+            });
         }
         private async void BtnWindowsActivation_Click(object sender, RoutedEventArgs e)
         {

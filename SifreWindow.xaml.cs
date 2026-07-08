@@ -1,4 +1,4 @@
-﻿using System;
+﻿using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -17,7 +17,18 @@ namespace BiltekMultiTool
         {
             InitializeComponent();
             txtSifreGizli.Focus();
+            Task.Run(async () =>
+            {
+                await ProgramHandler.CheckUpdate(() =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        ProgramHandler.Update();
+                    });
+                });
+            });
         }
+        
         private void txtSifreGizli_PasswordChanged(object sender, RoutedEventArgs e)
         {
             if (_isSyncing) return;

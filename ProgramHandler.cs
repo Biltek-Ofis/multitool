@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace BiltekMultiTool
@@ -15,7 +17,21 @@ namespace BiltekMultiTool
                 return appName;
             } 
         }
-        public static void UpdateAndRestart()
+        public static async Task CheckUpdate(Action onUpdate)
+        {
+            RootObject rootObject = await Utils.GetMetaFile();
+            if (rootObject != null)
+            {
+                Version appVersion = Assembly.GetEntryAssembly().GetName().Version;
+                Console.WriteLine($"{appVersion}");
+                Console.WriteLine(rootObject.Version);
+                if ($"{appVersion}" != rootObject.Version)
+                {
+                    onUpdate();
+                }
+            }
+        }
+        public static void Update()
         {
             MessageBox.Show("Bir güncelleme mevcut! Yeni sürümü indirmek için Tamam'a basın.", "Güncelleme", MessageBoxButton.OK);
             string downloadUrl = "https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/BiltekMultiTool.exe?v=" + new Random().Next(100000).ToString();
