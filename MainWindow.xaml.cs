@@ -1,13 +1,16 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Shapes;
 using System.Xml.Linq;
 using System.Xml.Serialization;
 
@@ -68,14 +71,15 @@ namespace BiltekMultiTool
                 exit 0
             ";
         }
-        private string DownloadAndRunCommand(string link, string name, string args = "")
+        private string DownloadAndRunCommand(int id, string link, string name, string args = "")
         {
             string nameRaw = NameRaw(name);
+            string appName = Assembly.GetEntryAssembly().GetName().Name;
             return @"
                 $ProgressPreference = 'SilentlyContinue'
 
                 $url = '" + link + @"'
-                $installerPath = ""$env:TEMP\" + name + @".exe""
+                $installerPath = ""$env:TEMP\" + appName + @"-" + id.ToString() + @"\" + name + @".exe""
 
                 Write-Output '" + nameRaw + @" indirmesi basliyor...'
                 Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
@@ -98,8 +102,15 @@ namespace BiltekMultiTool
             SetButtonsEnabled(false);
             Log("Program kurulumları başlatılıyor...");
 
+            int id = new Random().Next(1000);
+            string appName = Assembly.GetEntryAssembly().GetName().Name;
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), appName + "-" + id.ToString());
+            if (!Directory.Exists(path))
+                Directory.CreateDirectory(path);
+            
             Log("BiltekDesk kurulumu basliyor...");
             string biltekDeskCommand = DownloadAndRunCommand(
+                id,
                 "https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe",
                 "BiltekDesk",
                 "--silent-install"
@@ -133,10 +144,10 @@ namespace BiltekMultiTool
                     var result = (DownloadList)serializer.Deserialize(reader);
                     foreach (var item in result.Items)
                     {
-                        string name = Path.GetFileNameWithoutExtension(item.DownloadUrl);
+                        string name = System.IO.Path.GetFileNameWithoutExtension(item.DownloadUrl);
                         string command = "";
                         if (item.Type == "run")
-                            command = DownloadAndRunCommand(item.DownloadUrl, name);
+                            command = DownloadAndRunCommand(id, item.DownloadUrl, name);
                         else if (item.Type == "desktop")
                             command = DownloadAndMoveToDesktop(item.DownloadUrl, name);
                         if (command.Length == 0)
@@ -444,7 +455,7 @@ namespace BiltekMultiTool
                     p.WaitForExit(3000);
                 });
                 Thread.Sleep(1000);
-                Process.Start(Path.Combine(Environment.GetEnvironmentVariable("windir"), "explorer.exe"));
+                Process.Start(System.IO.Path.Combine(Environment.GetEnvironmentVariable("windir"), "explorer.exe"));
                 return true;
             } catch (Exception ex)
             {
