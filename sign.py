@@ -21,3 +21,4 @@ def sign_windows(exe_name):
 
 if __name__ == "__main__":
     sign_windows("bin/Release/BiltekMultiTool.exe")
+    sign_windows("bin/Confused/BiltekMultiTool.exe")
