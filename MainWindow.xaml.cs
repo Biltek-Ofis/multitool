@@ -37,12 +37,10 @@ namespace BiltekMultiTool
                 irm ""https://get.activated.win/"" | iex
                 Write-Output 'Islem Tamamlandi'
             ";
-            var (success, _) = await Utils.RunPowershell(
+            await Utils.RunPowershell(
                 command,
                 line => Log(line)
             );
-            if (!success)
-                Log("Windows aktivasyonu başlatılamadı.");
             SetButtonsEnabled(true);
         }
         private string NameRaw(string name)
@@ -246,8 +244,11 @@ namespace BiltekMultiTool
 
         private void Log(string message)
         {
-            TxtLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}\n");
-            TxtLog.ScrollToEnd();
+            Dispatcher.Invoke(() =>
+            {
+                TxtLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}\n");
+                TxtLog.ScrollToEnd();
+            });
         }
         private void SetButtonsEnabled(bool enabled)
         {
