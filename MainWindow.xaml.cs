@@ -155,7 +155,8 @@ namespace BiltekMultiTool
 
                         _ = Task.Run(async () => await RunPowershell(
                             command,
-                            (line) => Log(line)
+                            (line) => Log(line),
+                            item.RequireAdmin
                         ));
                     }
                 }
@@ -358,17 +359,18 @@ namespace BiltekMultiTool
         {
             return DeleteRegValue(RegistryHive.CurrentUser, path, "");
         }
-        private Task<(bool success, string output)> RunPowershell(string command, Action<string> onLogLine)
+        private Task<(bool success, string output)> RunPowershell(string command, Action<string> onLogLine, bool requireAdmin = false)
         {
             byte[] commandBytes = System.Text.Encoding.Unicode.GetBytes(command);
             string encodedCommand = Convert.ToBase64String(commandBytes);
             return RunAppShell(
                 "powershell.exe", 
                 $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}",
-                onLogLine
+                onLogLine,
+                requireAdmin
             );
         }
-        private async Task<(bool success, string output)> RunAppShell(string app, string arguments, Action<string> onLogLine)
+        private async Task<(bool success, string output)> RunAppShell(string app, string arguments, Action<string> onLogLine, bool requireAdmin = false)
         {
             var outputBuilder = new System.Text.StringBuilder();
 
@@ -383,6 +385,8 @@ namespace BiltekMultiTool
                 StandardOutputEncoding = System.Text.Encoding.UTF8,
                 StandardErrorEncoding = System.Text.Encoding.UTF8,
             };
+            if (requireAdmin)
+                psi.Verb = "runas";
 
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
 

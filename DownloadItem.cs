@@ -13,6 +13,7 @@ namespace BiltekMultiTool
     public class DownloadItem
     {
         public string Type { get; set; }
+        public bool RequireAdmin { get; set; }
         public string DownloadUrl { get; set; }
     }
 }
