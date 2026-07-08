@@ -59,8 +59,7 @@ namespace BiltekMultiTool
             Log("Program kurulumları başlatılıyor...");
 
             int id = new Random().Next(1000);
-            string appName = Assembly.GetEntryAssembly().GetName().Name;
-            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), appName + "-" + id.ToString());
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), ProgramHandler.AppName + "-" + id.ToString());
             if (!Directory.Exists(path))
                 Directory.CreateDirectory(path);
             

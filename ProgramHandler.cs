@@ -1,13 +1,20 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Windows;
 
 namespace BiltekMultiTool
 {
     public static class ProgramHandler
     {
+        public static string AppName { 
+            get
+            {
+                string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                string appName = Path.GetFileNameWithoutExtension(exePath);
+                return appName;
+            } 
+        }
         public static void UpdateAndRestart()
         {
             MessageBox.Show("Bir güncelleme mevcut! Yeni sürümü indirmek için Tamam'a basın.", "Güncelleme", MessageBoxButton.OK);
@@ -59,8 +66,8 @@ del ""%~f0""
         private static void CreateAndRunBat(string batName, string content)
         {
             string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-            string targetPath = Path.Combine(appDir, Assembly.GetEntryAssembly().GetName().Name + ".exe");
-            string exeName = Path.GetFileName(Process.GetCurrentProcess().MainModule.FileName);
+            string targetPath = Path.Combine(appDir, AppName + ".exe");
+            string exeName = Path.GetFileName(targetPath);
             string batPath = Path.Combine(appDir, batName + ".bat");
             content = content.Replace("{exeName}", exeName).Replace("{targetPath}", targetPath);
             File.WriteAllText(batPath, content, System.Text.Encoding.Default);
