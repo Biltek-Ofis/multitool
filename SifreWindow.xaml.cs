@@ -14,6 +14,7 @@ namespace BiltekMultiTool
         public SifreWindow()
         {
             InitializeComponent();
+            txtSifreGizli.Focus();
         }
         private void txtSifreGizli_PasswordChanged(object sender, RoutedEventArgs e)
         {

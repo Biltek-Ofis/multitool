@@ -32,29 +32,29 @@
                         <Border Grid.ColumnSpan="2" BorderBrush="#FFABAdB3" BorderThickness="1" Background="White"/>
 
                         <PasswordBox x:Name="txtSifreGizli" 
-                         Grid.Column="0"
-                         VerticalContentAlignment="Center"
-                         BorderThickness="0" 
-                         Background="Transparent"
-                         Margin="5,0,0,0"
-                         PasswordChanged="txtSifreGizli_PasswordChanged"/>
+                             Grid.Column="0"
+                             VerticalContentAlignment="Center"
+                             BorderThickness="0" 
+                             Background="Transparent"
+                             Margin="5,0,0,0"
+                             PasswordChanged="txtSifreGizli_PasswordChanged"/>
 
                         <TextBox x:Name="txtSifre" 
-                         Grid.Column="0"
-                         VerticalContentAlignment="Center"
-                         BorderThickness="0" 
-                         Background="Transparent"
-                         Margin="5,0,0,0"
-                         Visibility="Collapsed"
-                         TextChanged="txtSifre_TextChanged"/>
+                             Grid.Column="0"
+                             VerticalContentAlignment="Center"
+                             BorderThickness="0" 
+                             Background="Transparent"
+                             Margin="5,0,0,0"
+                             Visibility="Collapsed"
+                             TextChanged="txtSifre_TextChanged"/>
 
                         <ToggleButton x:Name="TogglePasswordButton" 
-                          Grid.Column="1"
-                          Background="Transparent" 
-                          BorderThickness="0"
-                          Cursor="Hand"
-                          Checked="TogglePasswordButton_Checked" 
-                          Unchecked="TogglePasswordButton_Unchecked">
+                              Grid.Column="1"
+                              Background="Transparent" 
+                              BorderThickness="0"
+                              Cursor="Hand"
+                              Checked="TogglePasswordButton_Checked" 
+                              Unchecked="TogglePasswordButton_Unchecked">
                             <ToggleButton.Style>
                                 <Style TargetType="ToggleButton">
                                     <Setter Property="Template">
@@ -63,8 +63,8 @@
                                                 <Border Background="Transparent">
                                                     <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <Path x:Name="IconPath" 
-                                                      Data="M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5s5,2.24,5,5s-2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3s3,-1.34,3,-3s-1.34,-3 -3,-3z M2,2 L22,22" 
-                                                      Stroke="#666666" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                              Data="M12,4.5C7,4.5 2.73,7.61 1,12c1.73,4.39 6,7.5 11,7.5s9.27,-3.11 11,-7.5c-1.73,-4.39 -6,-7.5 -11,-7.5zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5s5,2.24,5,5s-2.24,5 -5,5zM12,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3s3,-1.34,3,-3s-1.34,-3 -3,-3z M2,2 L22,22" 
+                                                              Stroke="#666666" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                                                     </Viewbox>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
@@ -86,12 +86,14 @@
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button x:Name="btnGiris"
-            DockPanel.Dock="Right"
-            Content="Giriş Yap"
-            Width="90"
-            Style="{StaticResource PrimaryButton}"
-            Margin="4" Padding="4"
-            Click="btnGiris_Click" Cursor="Hand"/>
+                DockPanel.Dock="Right"
+                Content="Giriş Yap"
+                Width="90"
+                Style="{StaticResource PrimaryButton}"
+                Margin="4" Padding="4"
+                Click="btnGiris_Click"
+                IsDefault="True"
+                Cursor="Hand"/>
         </StackPanel>
     </Grid>
 </Window>
