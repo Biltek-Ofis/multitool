@@ -88,8 +88,12 @@ namespace BiltekMultiTool
                         continue;
                     Log(nameRaw + " indirmesi başlıyor...");
                     await Utils.DownloadFile(item.DownloadUrl, downloadPath);
-                    Log(nameRaw + " kurulumu çalıştırılıyor...");
-                    Utils.RunApp(downloadPath);
+                    if (item.Type == "desktop")
+                        Log(nameRaw + " masaüstüne indirildi.");
+                    else
+                        Log(nameRaw + " kurulumu çalıştırılıyor...");
+                    if (item.Type != "desktop")
+                        Utils.RunApp(downloadPath);
                 }
             }
             else

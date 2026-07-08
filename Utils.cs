@@ -312,7 +312,6 @@ namespace BiltekMultiTool
                     {
                         if (!string.IsNullOrWhiteSpace(line.Trim()))
                             xmlBuilder.AppendLine(line.Trim());
-                        Console.WriteLine(line.Trim());
                     }
                 );
                 var serializer = new XmlSerializer(typeof(RootObject));
