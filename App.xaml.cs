@@ -27,8 +27,8 @@ namespace BiltekMultiTool
             }
             else
             {
-                MainWindow main = new MainWindow();
-                main.Show();
+                SifreWindow sifreWindow = new SifreWindow();
+                sifreWindow.Show();
             }
         }
         public async static Task<bool> CheckUpdate()
