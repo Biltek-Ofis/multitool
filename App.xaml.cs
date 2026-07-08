@@ -23,7 +23,6 @@ namespace BiltekMultiTool
             bool hasUpdate = await CheckUpdate();
             if (hasUpdate)
             {
-                MessageBox.Show("Bir güncelleme mevcut! Yeni sürüm indirilecek.", "Güncelleme", MessageBoxButton.OK);
                 SelfUpdater.UpdateAndRestart("https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/BiltekMultiTool.exe?v=" + new Random().Next(100000).ToString());
             }
             else

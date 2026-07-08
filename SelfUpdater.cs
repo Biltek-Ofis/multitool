@@ -15,6 +15,7 @@ namespace BiltekMultiTool
         /// <param name="targetFileName">İndirilen dosyanın kaydedileceği dosya adı (örn: "YaziciEntegre.exe")</param>
         public static void UpdateAndRestart(string downloadUrl)
         {
+            MessageBox.Show("Bir güncelleme mevcut! Yeni sürümü indirmek için Tamam'a basın.", "Güncelleme", MessageBoxButton.OK);
             string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             string targetPath = Path.Combine(appDir, Assembly.GetEntryAssembly().GetName().Name + ".exe");
             string batPath = Path.Combine(appDir, "update.bat");
