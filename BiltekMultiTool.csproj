@@ -64,7 +64,7 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Compile Include="AesProtector.cs" />
-    <Compile Include="SelfUpdater.cs" />
+    <Compile Include="ProgramHandler.cs" />
     <Compile Include="SifreWindow.xaml.cs">
       <DependentUpon>SifreWindow.xaml</DependentUpon>
     </Compile>

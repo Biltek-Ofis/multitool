@@ -23,7 +23,7 @@ namespace BiltekMultiTool
             bool hasUpdate = await CheckUpdate();
             if (hasUpdate)
             {
-                SelfUpdater.UpdateAndRestart("https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/BiltekMultiTool.exe?v=" + new Random().Next(100000).ToString());
+                ProgramHandler.UpdateAndRestart();
             }
             else
             {

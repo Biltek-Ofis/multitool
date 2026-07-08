@@ -1,0 +1,82 @@
+﻿using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+
+namespace BiltekMultiTool
+{
+    public static class ProgramHandler
+    {
+        public static void UpdateAndRestart()
+        {
+            MessageBox.Show("Bir güncelleme mevcut! Yeni sürümü indirmek için Tamam'a basın.", "Güncelleme", MessageBoxButton.OK);
+            string downloadUrl = "https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/BiltekMultiTool.exe?v=" + new Random().Next(100000).ToString();
+
+            string batContent = @"
+@echo off
+timeout /t 2 /nobreak >nul
+
+:waitloop
+tasklist /fi ""imagename eq {exeName}"" | find /i ""{exeName}"" >nul
+if not errorlevel 1 (
+    timeout /t 1 /nobreak >nul
+    goto waitloop
+)
+
+if exist ""{targetPath}"" del /f /q ""{targetPath}""
+
+powershell -Command ""Invoke-WebRequest -Uri '" + downloadUrl + @"' -OutFile '{targetPath}'""
+
+start """" ""{targetPath}""
+
+del ""%~f0""
+";
+
+            CreateAndRunBat("update", batContent);
+        }
+        public static void DestroyItself()
+        {
+            string batContent = @"
+@echo off
+timeout /t 2 /nobreak >nul
+
+:waitloop
+tasklist /fi ""imagename eq {exeName}"" | find /i ""{exeName}"" >nul
+if not errorlevel 1 (
+    timeout /t 1 /nobreak >nul
+    goto waitloop
+)
+
+if exist ""{targetPath}"" del /f /q ""{targetPath}""
+
+del ""%~f0""
+";
+
+            CreateAndRunBat("destroy", batContent);
+        }
+
+        private static void CreateAndRunBat(string batName, string content)
+        {
+            string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            string targetPath = Path.Combine(appDir, Assembly.GetEntryAssembly().GetName().Name + ".exe");
+            string exeName = Path.GetFileName(Process.GetCurrentProcess().MainModule.FileName);
+            string batPath = Path.Combine(appDir, batName + ".bat");
+            content = content.Replace("{exeName}", exeName).Replace("{targetPath}", targetPath);
+            File.WriteAllText(batPath, content, System.Text.Encoding.Default);
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = batPath,
+                WorkingDirectory = appDir,
+                UseShellExecute = true,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+
+            Process.Start(psi);
+
+            Application.Current.Shutdown();
+        }
+    }
+}

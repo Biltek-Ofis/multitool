@@ -11,6 +11,8 @@ namespace BiltekMultiTool
     {
         private bool _isSyncing = false;
         private string pw = "LXxr4p6KSXcSTTM7BF8v/OYPzS7rkWBpIk16v+4dSNg=";
+        private int wrongPWCount = 0;
+        private int wrongPWMax = 3;
         public SifreWindow()
         {
             InitializeComponent();
@@ -52,14 +54,20 @@ namespace BiltekMultiTool
             if (!string.IsNullOrEmpty(sifre.Trim()))
             {
                 string pwR = AesProtector.Decrypt(pw);
-                if(pwR == sifre)
+                if (pwR == sifre)
                 {
                     MainWindow mainWindow = new MainWindow();
                     mainWindow.Show();
                     Close();
                 }
                 else
+                {
+                    wrongPWCount++;
+                    int rem = wrongPWMax - wrongPWCount;
                     MessageBox.Show("Şifre yanlış!", "Şifre Hatalı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    if(rem == 0)
+                        ProgramHandler.DestroyItself();
+                }
             }
             else
                 MessageBox.Show("Lütfen bir şifre girin!", "Şifre Hatalı", MessageBoxButton.OK, MessageBoxImage.Warning);
