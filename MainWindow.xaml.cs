@@ -1,17 +1,15 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Shapes;
-using System.Xml.Linq;
 using System.Xml.Serialization;
 
 namespace BiltekMultiTool
@@ -39,7 +37,7 @@ namespace BiltekMultiTool
                 irm ""https://get.activated.win/"" | iex
                 Write-Output 'Islem Tamamlandi'
             ";
-            var (success, _) = await RunPowershell(
+            var (success, _) = await Utils.RunPowershell(
                 command,
                 line => Log(line)
             );
@@ -57,46 +55,6 @@ namespace BiltekMultiTool
                 nameRaw = nameRaw.Remove(nameRaw.Length - 4);
             return nameRaw;
         }
-        private string DownloadAndMoveToDesktop(string link, string name, string args = "")
-        {
-            string nameRaw = NameRaw(name);
-            return @"
-                $ProgressPreference = 'SilentlyContinue'
-                $url = '" + link + @"'
-                $desktopPath = [Environment]::GetFolderPath('Desktop')
-                $installerPath = ""$desktopPath\" + nameRaw + @".exe""
-                Write-Output '" + nameRaw + @" indirmesi basliyor...'
-                Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
-                Write-Output '" + nameRaw + @" masaustune indirildi.'
-                exit 0
-            ";
-        }
-        private string DownloadAndRunCommand(int id, string link, string name, string args = "")
-        {
-            string nameRaw = NameRaw(name);
-            string appName = Assembly.GetEntryAssembly().GetName().Name;
-            return @"
-                $ProgressPreference = 'SilentlyContinue'
-
-                $url = '" + link + @"'
-                $installerPath = ""$env:TEMP\" + appName + @"-" + id.ToString() + @"\" + name + @".exe""
-
-                Write-Output '" + nameRaw + @" indirmesi basliyor...'
-                Invoke-WebRequest -Uri $url -OutFile $installerPath -UseBasicParsing
-                Write-Output '" + nameRaw + @" indirmesi tamamlandi.'
-
-                Write-Output '" + nameRaw + @" kurulumu basliyor...'
-                $process = Start-Process -FilePath $installerPath " + (args.Length > 0 ? "-ArgumentList '" + args + "'" : "") + @" -Wait -PassThru -NoNewWindow
-
-                if ($process.ExitCode -eq 0) {
-                    Write-Output " + nameRaw + @"' kurulumu basariyla tamamlandi.'
-                    exit 0
-                } else {
-                    Write-Error """ + nameRaw + @"' kurulumu basarisiz. Exit code: $($process.ExitCode)""
-                    exit 1
-                }
-            ";
-        }
         private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
             SetButtonsEnabled(false);
@@ -108,64 +66,35 @@ namespace BiltekMultiTool
             if (!Directory.Exists(path))
                 Directory.CreateDirectory(path);
             
-            Log("BiltekDesk kurulumu basliyor...");
-            string biltekDeskCommand = DownloadAndRunCommand(
-                id,
-                "https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe",
-                "BiltekDesk",
-                "--silent-install"
-            );
-            _ = Task.Run(async () => await RunPowershell(
-                biltekDeskCommand,
-                (line) =>
-                {
-                    //BiltekDesk kurulumu sırasında logları yazdırma
-                }
-            ));
+            Log("BiltekDesk indirmesi basliyor...");
+            string biltekDeskPath = Path.Combine(path, "BiltekDesk.exe");
+            await Utils.DownloadFile("https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe", biltekDeskPath);
+            Log("Biltekdesk kurulumu çalıştırılıyor..");
+            Utils.RunApp(biltekDeskPath, "--silent-install");
 
-            var xmlBuilder = new StringBuilder();
-
-            string bit = Environment.Is64BitOperatingSystem ? "64" : "32";
-
-            string commandLinks = "(Invoke-RestMethod -Uri \"https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/x" + bit + ".xml\").OuterXml";
-            var (successLinks, _) = await RunPowershell(
-                commandLinks,
-                (line) =>
-                {
-                    if (!string.IsNullOrWhiteSpace(line.Trim()))
-                        xmlBuilder.AppendLine(line.Trim());
-                }
-            );
-            if (successLinks)
+            RootObject rootObject = await Utils.GetMetaFile();
+            if(rootObject != null)
             {
-                var serializer = new XmlSerializer(typeof(DownloadList));
-                using (var reader = new StringReader(xmlBuilder.ToString()))
+                foreach (var item in rootObject.Downloads.Items)
                 {
-                    var result = (DownloadList)serializer.Deserialize(reader);
-                    foreach (var item in result.Items)
-                    {
-                        string name = System.IO.Path.GetFileNameWithoutExtension(item.DownloadUrl);
-                        string command = "";
-                        if (item.Type == "run")
-                            command = DownloadAndRunCommand(id, item.DownloadUrl, name);
-                        else if (item.Type == "desktop")
-                            command = DownloadAndMoveToDesktop(item.DownloadUrl, name);
-                        if (command.Length == 0)
-                            continue;
-
-                        _ = Task.Run(async () => await RunPowershell(
-                            command,
-                            (line) => Log(line),
-                            item.RequireAdmin
-                        ));
-                    }
+                    string name = Path.GetFileNameWithoutExtension(item.DownloadUrl);
+                    string nameRaw = NameRaw(name);
+                    string downloadPath = "";
+                    if (item.Type == "run")
+                        downloadPath = Path.Combine(path, name + ".exe");
+                    else if (item.Type == "desktop")
+                        downloadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".exe");
+                    if (downloadPath.Length == 0)
+                        continue;
+                    Log(nameRaw + " indirmesi başlıyor...");
+                    await Utils.DownloadFile(item.DownloadUrl, downloadPath);
+                    Log(nameRaw + " kurulumu çalıştırılıyor...");
+                    Utils.RunApp(downloadPath);
                 }
-
             }
             else
                 Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
 
-            
             SetButtonsEnabled(true);
         }
         List<(string key, int value)> lanmanList = new List<(string key, int value)>
@@ -183,7 +112,7 @@ namespace BiltekMultiTool
             { 
                 foreach (var item in lanmanList)
                 {
-                    SetRegValue(
+                    Utils.SetRegValue(
                         RegistryHive.LocalMachine,
                         @"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters",
                         item.key,
@@ -191,7 +120,7 @@ namespace BiltekMultiTool
                     );
                     if (item.key == "AllowInsecureGuestAuth")
                     {
-                        SetRegValue(
+                        Utils.SetRegValue(
                             RegistryHive.LocalMachine,
                             @"SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation",
                             item.key,
@@ -201,7 +130,7 @@ namespace BiltekMultiTool
                     
                 }
                 string command = @"Set-SmbClientConfiguration -RequireSecuritySignature $false -EnableSecuritySignature $false -Force";
-                var (success, _) = await RunPowershell(
+                var (success, _) = await Utils.RunPowershell(
                     command,
                     line => Log(line)
                 );
@@ -215,7 +144,7 @@ namespace BiltekMultiTool
                     Log("\n         \"Güvenli olmayan konuk oturum açma işlemlerini etkinleştir\"");
                     Log("\n         Seçeneğine çift tıklayıp etkin olarak ayarlayın.");
                     Log("\n         Daha sonra alttan \"Uygula\" sonra \"Tamam\"a tıklayın");
-                    var (success2, _) = await RunPowershell(
+                    var (success2, _) = await Utils.RunPowershell(
                         "Start-Process gpedit.msc",
                         line => Log(line)
                     );
@@ -245,7 +174,7 @@ namespace BiltekMultiTool
             string command = @"
                 Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Control\Print"" RpcAuthnLevelPrivacyEnabled -Value 0 -Force
             ";
-            var (success, _) = await RunPowershell(
+            var (success, _) = await Utils.RunPowershell(
                 command,
                 line => Log(line)
             );
@@ -262,7 +191,7 @@ namespace BiltekMultiTool
             string command = @"
                 Get-AppXPackage -AllUsers | Where-Object { $_.InstallLocation -like '*SystemApps*' } | ForEach-Object { Add-AppxPackage -DisableDevelopmentMode -Register (Join-Path $_.InstallLocation 'AppXManifest.xml') }
             ";
-            var (success, _) = await RunPowershell(
+            var (success, _) = await Utils.RunPowershell(
                 command,
                 line => Log(line)
             );
@@ -278,8 +207,8 @@ namespace BiltekMultiTool
             Log("Eski sağ tık menüsü etkinleştiriliyor...");
             try
             {
-                SetEmptyDefaultValue(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32");
-                SetEmptyDefaultValue(@"Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32");
+                Utils.SetEmptyDefaultValue(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32");
+                Utils.SetEmptyDefaultValue(@"Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32");
 
                 RestartExplorer();
                 Log("Eski sağ tık menüsü etkinleştirildi.");
@@ -297,8 +226,8 @@ namespace BiltekMultiTool
             Log("Yeni sağ tık menüsü etkinleştiriliyor...");
             try
             {
-                DeleteDefaultValue(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32");
-                DeleteDefaultValue(@"Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32");
+                Utils.DeleteDefaultValue(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32");
+                Utils.DeleteDefaultValue(@"Software\Classes\CLSID\{d93ed569-3b3e-4bff-8355-3c44f6a52bb5}\InprocServer32");
 
                 RestartExplorer();
                 Log("Yeni sağ tık menüsü etkinleştirildi.");
@@ -310,289 +239,21 @@ namespace BiltekMultiTool
             }
             SetButtonsEnabled(true);
         }
-        private bool SetRegValue(RegistryHive registry, string path, string key, object value, RegistryValueKind kind = RegistryValueKind.DWord)
+
+        private void Log(string message)
         {
-            try
-            {
-                using (RegistryKey baseKey = RegistryKey.OpenBaseKey(registry, RegistryView.Registry64))
-                using (RegistryKey subKey = baseKey.CreateSubKey(path))
-                {
-                    if (subKey == null)
-                    {
-                        return false;
-                    }
-                    subKey.SetValue(key, value, kind);
-                }
-                return true;
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
+            TxtLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}\n");
+            TxtLog.ScrollToEnd();
         }
-        private bool DeleteRegValue(RegistryHive registry, string path, string key)
+        private void SetButtonsEnabled(bool enabled)
         {
-            try
-            {
-                using (RegistryKey baseKey = RegistryKey.OpenBaseKey(registry, RegistryView.Registry64))
-                using (RegistryKey subKey = baseKey.OpenSubKey(path, writable: true))
-                {
-                    if (subKey == null)
-                    {
-                        return false;
-                    }
-                    subKey.DeleteValue(key, false);
-                }
-                return true;
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-        private bool SetEmptyDefaultValue(string path)
-        {
-            return SetRegValue(RegistryHive.CurrentUser, path, "", "", RegistryValueKind.String);
-        }
-
-        private bool DeleteDefaultValue(string path)
-        {
-            return DeleteRegValue(RegistryHive.CurrentUser, path, "");
-        }
-        private Task<(bool success, string output)> RunPowershell(string command, Action<string> onLogLine, bool requireAdmin = false)
-        {
-            byte[] commandBytes = System.Text.Encoding.Unicode.GetBytes(command);
-            string encodedCommand = Convert.ToBase64String(commandBytes);
-            return RunAppShell(
-                "powershell.exe", 
-                $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}",
-                onLogLine,
-                requireAdmin
-            );
-        }
-        private async Task<(bool success, string output)> RunAppShell(string app, string arguments, Action<string> onLogLine, bool requireAdmin = false)
-        {
-            var outputBuilder = new System.Text.StringBuilder();
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = app,
-                Arguments = arguments,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-                StandardOutputEncoding = System.Text.Encoding.UTF8,
-                StandardErrorEncoding = System.Text.Encoding.UTF8,
-            };
-            if (requireAdmin)
-                psi.Verb = "runas";
-
-            var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-
-            process.OutputDataReceived += (s, e) =>
-            {
-                if (e.Data != null)
-                {
-                    if (!ShowMessage(e.Data)) return;
-
-                    if (e.Data.TrimStart().StartsWith("#<") || e.Data.TrimStart().StartsWith("<Objs"))
-                    {
-                        Dispatcher.Invoke(() => LogCliXmlProgress(e.Data, onLogLine));
-                    }
-                    else
-                    {
-                        outputBuilder.AppendLine(e.Data);
-                        Dispatcher.Invoke(() => onLogLine(e.Data));
-                    }
-                }
-            };
-
-            process.ErrorDataReceived += (s, e) =>
-            {
-                if (e.Data != null)
-                {
-                    if (!ShowMessage(e.Data)) return;
-
-                    if (e.Data.TrimStart().StartsWith("#<") || e.Data.TrimStart().StartsWith("<Objs"))
-                    {
-                        Dispatcher.Invoke(() => LogCliXmlProgress(e.Data, onLogLine));
-                    }
-                    else
-                    {
-                        outputBuilder.AppendLine("[HATA] " + e.Data);
-                        Dispatcher.Invoke(() => onLogLine("[HATA] " + e.Data));
-                    }
-                }
-            };
-
-            try
-            {
-                process.Start();
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-
-                // KRİTİK: Exited event yerine, Task.Run içinde senkron WaitForExit() kullan.
-                // Bu, redirect edilmiş stream'lerin TAMAMEN flush olmasını garanti eder,
-                // Exited event'inin erken tetiklenip son satırları kaçırmasını önler.
-                await Task.Run(() => process.WaitForExit());
-
-                return (process.ExitCode == 0, outputBuilder.ToString());
-            }
-            catch (Exception ex)
-            {
-                // Process başlatılamazsa (dosya bulunamadı vb.) burada yakalanır
-                Dispatcher.Invoke(() => onLogLine("[HATA] Process başlatılamadı: " + ex.Message));
-                return (false, ex.Message);
-            }
-            finally
-            {
-                process.Dispose();
-            }
-        }
-        private bool RestartExplorer()
-        {
-            try
-            {
-                Process.GetProcessesByName("explorer").ToList().ForEach(p =>{
-                    p.Kill();
-                    p.WaitForExit(3000);
-                });
-                Thread.Sleep(1000);
-                Process.Start(System.IO.Path.Combine(Environment.GetEnvironmentVariable("windir"), "explorer.exe"));
-                return true;
-            } catch (Exception ex)
-            {
-                Log(ex.Message);
-                return false;
-
-            }
-        }
-        private void RunApp(string appName)
-        {
-            RunApp(appName, "");
-        }
-        private void RunApp(string appName, string arguments)
-        {
-            var outputBuilder = new System.Text.StringBuilder();
-            var tcs = new TaskCompletionSource<bool>();
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = appName,
-                Arguments = arguments,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-
-            var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-
-            process.Start();
-        }
-        private bool ShowMessage(string message)
-        {
-            if(string.IsNullOrWhiteSpace(message.Trim()))
-                return false;
-            if (message.StartsWith("Need help? Check our homepage: https://massgrave.dev"))
-                return false;
-            return true;
-        }
-        private void LogCliXmlProgress(string cliXmlLine, Action<string> onLogLine)
-        {
-            try
-            {
-                bool matchedAnything = false;
-
-                // 1) Progress bloklarını işle (önceki mantık aynen kalıyor)
-                var progressMatches = System.Text.RegularExpressions.Regex.Matches(
-                    cliXmlLine, @"<Obj S=""progress""[^>]*>(.*?)</Obj>",
-                    System.Text.RegularExpressions.RegexOptions.Singleline);
-
-                foreach (System.Text.RegularExpressions.Match objMatch in progressMatches)
-                {
-                    matchedAnything = true;
-                    string block = objMatch.Groups[1].Value;
-
-                    string activity = ExtractTag(block, "AV");
-                    string percent = ExtractTag(block, "PC");
-                    string status = ExtractTag(block, "T");
-                    string statusDesc = ExtractTag(block, "SD");
-
-                    if (string.IsNullOrWhiteSpace(activity)) continue;
-                    if (activity.Trim() == "Preparing modules for first use.") continue;
-
-                    string line;
-                    if (status == "Completed")
-                        line = $"[İlerleme] {activity} — Tamamlandı";
-                    else if (!string.IsNullOrEmpty(percent) && percent != "-1")
-                        line = $"[İlerleme] {activity} (%{percent})";
-                    else
-                        line = $"[İlerleme] {activity}";
-
-                    if (!string.IsNullOrWhiteSpace(statusDesc))
-                        line += $" — {statusDesc}";
-
-                    onLogLine(line);
-                }
-
-                // 2) Error / Warning / Verbose / Debug stream'lerini işle (EKSİK OLAN KISIM BUYDU)
-                var streamMatches = System.Text.RegularExpressions.Regex.Matches(
-                    cliXmlLine, @"<S S=""(?<stream>[^""]+)"">(?<content>.*?)</S>",
-                    System.Text.RegularExpressions.RegexOptions.Singleline);
-
-                foreach (System.Text.RegularExpressions.Match m in streamMatches)
-                {
-                    matchedAnything = true;
-                    string stream = m.Groups["stream"].Value;
-                    string content = DecodeClixmlString(m.Groups["content"].Value).Trim();
-
-                    if (string.IsNullOrWhiteSpace(content)) continue;
-
-                    switch (stream)
-                    {
-                        case "Error":
-                            onLogLine("[HATA] " + content);
-                            break;
-                        case "Warning":
-                            onLogLine("[UYARI] " + content);
-                            break;
-                        case "Verbose":
-                        case "Debug":
-                            onLogLine("[Detay] " + content);
-                            break;
-                            // "Information" stream'i istersen buraya ekleyebilirsin
-                    }
-                }
-
-                // Hiçbir şey eşleşmediyse (bilinmeyen bir CLIXML formatı), ham veriyi göster
-                if (!matchedAnything)
-                {
-                    //onLogLine("[İlerleme - ham veri] " + cliXmlLine);
-                }
-            }
-            catch
-            {
-                //onLogLine("[İlerleme - ham veri] " + cliXmlLine);
-            }
-        }
-        private string DecodeClixmlString(string input)
-        {
-            return System.Text.RegularExpressions.Regex.Replace(
-                input, "_x([0-9A-Fa-f]{4})_",
-                m =>
-                {
-                    int code = Convert.ToInt32(m.Groups[1].Value, 16);
-                    return ((char)code).ToString();
-                })
-                .Replace("\r\n", " ")  // istersen satır sonlarını boşlukla birleştir
-                .Replace("\n", " ");
-        }
-
-        private string ExtractTag(string block, string tagName)
-        {
-            var match = System.Text.RegularExpressions.Regex.Match(
-                block, $@"<{tagName}(?:\s+N=""[^""]*"")?>(.*?)</{tagName}>");
-            return match.Success ? match.Groups[1].Value : string.Empty;
+            BtnWindowsActivation.IsEnabled
+                = BtnGerekliProgramlar.IsEnabled
+                = BtnYaziciDuzeltme.IsEnabled
+                = BtnKonukErisimi.IsEnabled
+                = BtnWin11EskiSagTik.IsEnabled
+                = BtnWin11YeniSagTik.IsEnabled
+                = BtnEksikOzellikler.IsEnabled = enabled;
         }
         private void AskForRestart()
         {
@@ -619,21 +280,24 @@ namespace BiltekMultiTool
                 Log("Kullanıcı yeniden başlatmayı erteledi.");
             }
         }
+        public bool RestartExplorer()
+        {
+            try
+            {
+                Process.GetProcessesByName("explorer").ToList().ForEach(p => {
+                    p.Kill();
+                    p.WaitForExit(3000);
+                });
+                Thread.Sleep(1000);
+                Process.Start(System.IO.Path.Combine(Environment.GetEnvironmentVariable("windir"), "explorer.exe"));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log(ex.Message);
+                return false;
 
-        private void Log(string message)
-        {
-            TxtLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}\n");
-            TxtLog.ScrollToEnd();
-        }
-        private void SetButtonsEnabled(bool enabled)
-        {
-            BtnWindowsActivation.IsEnabled
-                = BtnGerekliProgramlar.IsEnabled
-                = BtnYaziciDuzeltme.IsEnabled
-                = BtnKonukErisimi.IsEnabled
-                = BtnWin11EskiSagTik.IsEnabled
-                = BtnWin11YeniSagTik.IsEnabled
-                = BtnEksikOzellikler.IsEnabled = enabled;
+            }
         }
     }
 }

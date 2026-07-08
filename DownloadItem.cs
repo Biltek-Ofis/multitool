@@ -3,7 +3,16 @@ using System.Xml.Serialization;
 
 namespace BiltekMultiTool
 {
-    [XmlRoot("Downloads")]
+    [XmlRoot("Root")]
+    public class RootObject
+    {
+        [XmlElement("Version")]
+        public string Version { get; set; }
+
+        [XmlElement("Downloads")]
+        public DownloadList Downloads { get; set; }
+    }
+
     public class DownloadList
     {
         [XmlElement("Item")]
