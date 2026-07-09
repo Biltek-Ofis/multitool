@@ -1,6 +1,7 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -15,6 +16,7 @@ namespace BiltekMultiTool
     /// </summary>
     public partial class MainWindow : Window
     {
+        bool disableQuit = false;
         public MainWindow()
         {
             InitializeComponent();
@@ -31,7 +33,7 @@ namespace BiltekMultiTool
         }
         private async void BtnWindowsActivation_Click(object sender, RoutedEventArgs e)
         {
-            SetButtonsEnabled(false);
+            EnableUI(false);
             Log("Windows aktivasyonu başlatılıyor...");
             Log("Açılan Menüde:");
             Log("   Windows Aktivasyonu için: 1");
@@ -52,7 +54,7 @@ namespace BiltekMultiTool
                     });
                 }
             );
-            SetButtonsEnabled(true);
+            EnableUI(true);
         }
         private string NameRaw(string name)
         {
@@ -66,7 +68,7 @@ namespace BiltekMultiTool
         }
         private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
-            SetButtonsEnabled(false);
+            EnableUI(false);
             Log("Program kurulumları başlatılıyor...");
 
             int id = new Random().Next(1000);
@@ -134,7 +136,7 @@ namespace BiltekMultiTool
                     Log(line);
                 });
             });
-            SetButtonsEnabled(true);
+            EnableUI(true);
         }
         List<(string key, int value)> lanmanList = new List<(string key, int value)>
         {
@@ -145,7 +147,7 @@ namespace BiltekMultiTool
         };
         private async void BtnKonukErisimi_Click(object sender, RoutedEventArgs e)
         {
-            SetButtonsEnabled(false);
+            EnableUI(false);
             Log("Ağ konuk erişimi düzeltme başlatılıyor...");
             try
             { 
@@ -213,12 +215,12 @@ namespace BiltekMultiTool
                 Log("Ağ konuk erişimi düzeltilemedi.");
                 Log(ex.Message);
             }
-            
-            SetButtonsEnabled(true);
+
+            EnableUI(true);
         }
         private async void BtnYaziciDuzeltme_Click(object sender, RoutedEventArgs e)
         {
-            SetButtonsEnabled(false);
+            EnableUI(false);
             Log("Yazıcı düzeltme başlatılıyor...");
             string command = @"
                 Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Control\Print"" RpcAuthnLevelPrivacyEnabled -Value 0 -Force
@@ -236,11 +238,11 @@ namespace BiltekMultiTool
                 Log("Yazıcı düzeltme tamamlandi.");
             else
                 Log("Yazıcı düzeltme başarısız.");
-            SetButtonsEnabled(true);
+            EnableUI(true);
         }
         private async void BtnEksikOzellikler_Click(object sender, RoutedEventArgs e)
         {
-            SetButtonsEnabled(false);
+            EnableUI(false);
             Log("Eksik özellikler yükleniyor...");
             string command = @"
                 Get-AppXPackage -AllUsers | Where-Object { $_.InstallLocation -like '*SystemApps*' } | ForEach-Object { Add-AppxPackage -DisableDevelopmentMode -Register (Join-Path $_.InstallLocation 'AppXManifest.xml') }
@@ -258,11 +260,11 @@ namespace BiltekMultiTool
                 Log("Eksik özellikler yüklendi.");
             else
                 Log("Eksik özellikler yüklenemedi.");
-            SetButtonsEnabled(true);
+            EnableUI(true);
         }
         private void BtnWin11EskiSagTik_Click(object sender, RoutedEventArgs e)
         {
-            SetButtonsEnabled(false);
+            EnableUI(false);
             Log("Eski sağ tık menüsü etkinleştiriliyor...");
             try
             {
@@ -277,11 +279,11 @@ namespace BiltekMultiTool
                 Log(ex.Message);
                 Log("Eski sağ tık menüsü etkinleştirme başarısız.");
             }
-            SetButtonsEnabled(true);
+            EnableUI(true);
         }
         private void BtnWin11YeniSagTik_Click(object sender, RoutedEventArgs e)
         {
-            SetButtonsEnabled(false);
+            EnableUI(false);
             Log("Yeni sağ tık menüsü etkinleştiriliyor...");
             try
             {
@@ -296,7 +298,7 @@ namespace BiltekMultiTool
                 Log(ex.Message);
                 Log("Yeni sağ tık menüsü etkinleştirme başarısız.");
             }
-            SetButtonsEnabled(true);
+            EnableUI(true);
         }
 
         private void Log(string message)
@@ -307,8 +309,9 @@ namespace BiltekMultiTool
                 TxtLog.ScrollToEnd();
             });
         }
-        private void SetButtonsEnabled(bool enabled)
+        private void EnableUI(bool enabled)
         {
+            disableQuit = enabled;
             BtnWindowsActivation.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled
                 = BtnYaziciDuzeltme.IsEnabled
@@ -360,6 +363,14 @@ namespace BiltekMultiTool
                 return false;
 
             }
+        }
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            if (!disableQuit)
+            {
+                e.Cancel = true;
+            }
+            base.OnClosing(e);
         }
     }
 }
