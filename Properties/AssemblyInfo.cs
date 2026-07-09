@@ -8,9 +8,9 @@ using System.Windows;
 // denetlenir. Bütünleştirilmiş kod ile ilişkili bilgileri değiştirmek için
 // bu öznitelik değerlerini değiştirin.
 [assembly: AssemblyTitle("BiltekMultiTool")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyDescription("Biltek Ofis ve Bilişim Sistemleri Teknik Servis Ekibine Özel Geliştirilmiş Multitool")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("")]
+[assembly: AssemblyCompany("Biltek Ofis ve Bilişim Sistemleri")]
 [assembly: AssemblyProduct("BiltekMultiTool")]
 [assembly: AssemblyCopyright("Copyright ©  2026")]
 [assembly: AssemblyTrademark("")]
@@ -48,5 +48,5 @@ using System.Windows;
 //      Yapı Numarası
 //      Düzeltme
 //
-[assembly: AssemblyVersion("1.0.0.4")]
-[assembly: AssemblyFileVersion("1.0.0.4")]
+[assembly: AssemblyVersion("1.0.0.5")]
+[assembly: AssemblyFileVersion("1.0.0.5")]
