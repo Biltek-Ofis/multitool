@@ -5,6 +5,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using System.Xml.Serialization;
 
 namespace BiltekMultiTool
@@ -320,6 +321,240 @@ namespace BiltekMultiTool
                 Console.WriteLine(ex.ToString());
                 return null;
             }
+        }
+
+        public async static Task NetworkAyarlari(Action<string> onLogLine)
+        {
+
+            string ayarlarCmdStart = @"
+# $ProgressPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'Stop'
+$restartNeeded = $false
+ 
+function Write-Log {
+    param(
+        [string]$Message,
+        [ValidateSet('BILGI','UYARI','HATA','OK')]
+        [string]$Level = 'BILGI'
+    )
+    Write-Host ""[$Level] $Message""
+}
+";
+            string ayarlarCmd1 = @"
+# ---------------------------------------------------------------------------
+# 1) Ağ Bulmayı Açma
+# ---------------------------------------------------------------------------
+try {
+    Write-Log ""Ag Bulma aciliyor.."" ""BILGI""
+    
+    Get-NetFirewallRule | Where-Object { $_.Group -eq '@FirewallAPI.dll,-28502' -or $_.DisplayName -like 'Network Discovery*' -or $_.DisplayName -like 'Ağ Bulma*' } | Enable-NetFirewallRule
+
+    Write-Log ""Ag Bulma acildi.."" ""BILGI""
+} catch {
+    Write-Log ""Ag Bulma acilirken hata: $($_.Exception.Message)"" ""HATA""
+}
+";
+            string ayarlarCmd2 = @"
+# ---------------------------------------------------------------------------
+# 2) Dosya ve Yazici Paylaşımını Açma
+# ---------------------------------------------------------------------------
+try {
+    Write-Log ""Dosya ve Yazici Paylasimi aciliyor.."" ""BILGI""
+    
+    Get-NetFirewallRule | Where-Object { $_.Group -eq '@FirewallAPI.dll,-28144' -or $_.DisplayName -like 'Dosya ve Yazıcı Paylaşımı*' -or $_.DisplayName -like 'File and Printer Sharing*' } | Enable-NetFirewallRule
+
+    Write-Log ""Dosya ve Yazici Paylasimi.."" ""BILGI""
+} catch {
+    Write-Log ""Dosya ve Yazici Paylasimi acilirken hata: $($_.Exception.Message)"" ""HATA""
+}
+";
+            string ayarlarCmd3 = @"
+# ---------------------------------------------------------------------------
+# 3) Ortak (Public) Klasor Paylasimi - var olan paylasimi da duzeltir
+# ---------------------------------------------------------------------------
+try {
+    Write-Log ""Ortak (Public) klasor paylasimi aciliyor.."" ""BILGI""
+    $publicPath  = $env:Public
+    $existing    = Get-SmbShare -Name ""Public"" -ErrorAction SilentlyContinue
+ 
+    if (-not $existing) {
+        New-SmbShare -Name ""Public"" -Path $publicPath -FullAccess ""Everyone"" | Out-Null
+        Write-Log ""Public paylasimi olusturuldu ($publicPath)."" ""OK""
+    }
+    else {
+        if ($existing.Path -ne $publicPath) {
+            Write-Log ""Mevcut 'Public' paylasimi farkli bir yolu gosteriyor ($($existing.Path)). Yeniden olusturuluyor."" ""UYARI""
+            Remove-SmbShare -Name ""Public"" -Force
+            New-SmbShare -Name ""Public"" -Path $publicPath -FullAccess ""Everyone"" | Out-Null
+            Write-Log ""Public paylasimi dogru yola yeniden olusturuldu."" ""OK""
+        }
+        else {
+            Write-Log ""Public paylasimi zaten mevcut, izinler kontrol ediliyor."" ""BILGI""
+        }
+ 
+        $access = Get-SmbShareAccess -Name ""Public"" | Where-Object { $_.AccountName -match ""Everyone"" }
+        if (-not $access -or $access.AccessRight -ne ""Full"") {
+            Grant-SmbShareAccess -Name ""Public"" -AccountName ""Everyone"" -AccessRight Full -Force | Out-Null
+            Write-Log ""Everyone icin Full erisim izni verildi."" ""OK""
+        } else {
+            Write-Log ""Everyone icin Full erisim izni zaten mevcut."" ""OK""
+        }
+    }
+ 
+    # Klasor (NTFS) izinlerini de ac - paylasim izni tek basina yetmez
+    try {
+        $acl = Get-Acl $publicPath
+        $everyoneSid = New-Object System.Security.Principal.SecurityIdentifier(""S-1-1-0"")
+        $hasFull = $acl.Access | Where-Object {
+            $_.IdentityReference -eq $everyoneSid.Translate([System.Security.Principal.NTAccount]) -and
+            $_.FileSystemRights -match ""FullControl""
+        }
+        if (-not $hasFull) {
+            $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
+                ""Everyone"", ""FullControl"", ""ContainerInherit,ObjectInherit"", ""None"", ""Allow""
+            )
+            $acl.AddAccessRule($rule)
+            Set-Acl -Path $publicPath -AclObject $acl
+            Write-Log ""Public klasoru NTFS izinlerine Everyone/FullControl eklendi."" ""OK""
+        }
+    } catch {
+        Write-Log ""NTFS izinleri ayarlanirken hata: $($_.Exception.Message)"" ""UYARI""
+    }
+ 
+} catch {
+    Write-Log ""Ortak klasor paylasimi ayarlanirken hata: $($_.Exception.Message)"" ""HATA""
+}
+";
+            string ayarlarCmd4 = @"
+# ---------------------------------------------------------------------------
+# 4) Parola Korumali Paylasimi Kapat
+# ---------------------------------------------------------------------------
+try {
+    Write-Log ""Parola korumali paylasim aciliyor.."" ""BILGI""
+    $lsaPath = ""HKLM:\SYSTEM\CurrentControlSet\Control\Lsa""
+    $lanmanPath = ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters""
+ 
+    $current1 = (Get-ItemProperty -Path $lsaPath -Name ""everyoneincludesanonymous"" -ErrorAction SilentlyContinue).everyoneincludesanonymous
+    $current2 = (Get-ItemProperty -Path $lanmanPath -Name ""restrictnullsessaccess"" -ErrorAction SilentlyContinue).restrictnullsessaccess
+ 
+    if ($current1 -ne 1) {
+        Set-ItemProperty -Path $lsaPath -Name ""everyoneincludesanonymous"" -Value 1 -Type DWord
+        $restartNeeded = $true
+    }
+    if ($current2 -ne 0) {
+        Set-ItemProperty -Path $lanmanPath -Name ""restrictnullsessaccess"" -Value 0 -Type DWord
+        $restartNeeded = $true
+    }
+    Write-Log ""Parola korumali paylasim registry ayarlari uygulandi."" ""OK""
+ 
+    # Guest hesabi ayarlari - ADSI (WinNT provider) kullanilir, cunku Get-LocalUser/
+    # Enable-LocalUser/Set-LocalUser cmdlet'leri Microsoft.PowerShell.LocalAccounts
+    # modulune bagimlidir ve bazi sistemlerde (Server Core, bazi 32-bit PS host'lari,
+    # eski surumler) bulunmayabilir. ADSI ise ek modul gerektirmeden her Windows
+    # surumunde calisir.
+    try {
+        $ADS_UF_ACCOUNTDISABLE     = 0x0002
+        $ADS_UF_DONT_EXPIRE_PASSWD = 0x10000
+ 
+        $guest = [ADSI]""WinNT://./Guest,user""
+ 
+        $flags = [int]$guest.UserFlags.Value
+ 
+        if ($flags -band $ADS_UF_ACCOUNTDISABLE) {
+            $guest.UserFlags = $flags -bxor $ADS_UF_ACCOUNTDISABLE
+            $guest.SetInfo()
+            Write-Log ""Guest hesabi etkinlestirildi (varsayilan olarak kapaliydi)."" ""OK""
+            $restartNeeded = $true
+            $flags = [int]$guest.UserFlags.Value
+        }
+ 
+        if (-not ($flags -band $ADS_UF_DONT_EXPIRE_PASSWD)) {
+            $guest.UserFlags = $flags -bor $ADS_UF_DONT_EXPIRE_PASSWD
+            $guest.SetInfo()
+            Write-Log ""Guest hesabi sifre suresi 'hicbir zaman dolmaz' olarak ayarlandi."" ""OK""
+        }
+ 
+        # Guest sifresini bosalt - yerel parola politikasi izin vermeyebilir, o yuzden try/catch
+        try {
+            $guest.SetPassword("""")
+            $guest.SetInfo()
+            Write-Log ""Guest hesabinin sifresi bosaltildi."" ""OK""
+        } catch {
+            Write-Log ""Guest sifresi bosaltilamadi (yerel parola politikasi engelliyor olabilir): $($_.Exception.Message)"" ""UYARI""
+        }
+    } catch {
+        Write-Log ""Guest hesabi bulunamadi/erisilemedi (bazi Windows surumlerinde yeniden adlandirilmis olabilir): $($_.Exception.Message)"" ""UYARI""
+    }
+ 
+    # Bos sifreli hesaplarin sadece konsoldan degil ag uzerinden de giris yapabilmesi icin.
+    # HKLM\SYSTEM hive'i WOW64 yonlendirmesine tabi olmadigindan Set-ItemProperty yeterli.
+    $lblankPath = ""HKLM:\SYSTEM\CurrentControlSet\Control\Lsa""
+    $currentBlank = (Get-ItemProperty -Path $lblankPath -Name ""LimitBlankPasswordUse"" -ErrorAction SilentlyContinue).LimitBlankPasswordUse
+    if ($currentBlank -ne 0) {
+        Set-ItemProperty -Path $lblankPath -Name ""LimitBlankPasswordUse"" -Value 0 -Type DWord
+        Write-Log ""LimitBlankPasswordUse 0 olarak ayarlandi (bos sifreli hesaplar artik ag uzerinden de erisebilir)."" ""OK""
+        $restartNeeded = $true
+    } else {
+        Write-Log ""LimitBlankPasswordUse zaten 0."" ""BILGI""
+    }
+ 
+    # Yerel hesaplarin ag uzerinden UAC filtrelemesine takilmadan erisebilmesi icin
+    # NOT: HKLM\SOFTWARE hive'i WOW64 yonlendirmesine tabi oldugundan (32-bit process
+    # calisirsa WOW6432Node'a yazilir), process bitness'inden bagimsiz olmak icin
+    # reg.exe /reg:64 kullaniliyor. HKLM\SYSTEM hive'i bu yonlendirmeden etkilenmez,
+    # o yuzden Lsa / LanmanServer anahtarlari icin Set-ItemProperty yeterli.
+    $policyPath = ""HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System""
+    $policyQuery = & reg.exe query $policyPath /v LocalAccountTokenFilterPolicy /reg:64 2>$null
+    $currentPolicy = $null
+    if ($LASTEXITCODE -eq 0) {
+        $line = ($policyQuery | Select-String ""LocalAccountTokenFilterPolicy"")
+        if ($line -match ""0x([0-9a-fA-F]+)"") {
+            $currentPolicy = [Convert]::ToInt32($Matches[1], 16)
+        }
+    }
+ 
+    if ($currentPolicy -ne 1) {
+        & reg.exe add $policyPath /v LocalAccountTokenFilterPolicy /t REG_DWORD /d 1 /f /reg:64 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Log ""LocalAccountTokenFilterPolicy 1 olarak ayarlandi (reg.exe /reg:64, WOW64 yonlendirmesinden bagimsiz)."" ""OK""
+            $restartNeeded = $true
+        } else {
+            Write-Log ""LocalAccountTokenFilterPolicy ayarlanamadi (reg.exe cikis kodu: $LASTEXITCODE)."" ""HATA""
+        }
+    } else {
+        Write-Log ""LocalAccountTokenFilterPolicy zaten 1."" ""BILGI""
+    }
+ 
+} catch {
+    Write-Log ""Parola korumali paylasim ayarlanirken hata: $($_.Exception.Message)"" ""HATA""
+}
+ 
+ ";
+            string ayarlarCmdEnd = @"
+# ---------------------------------------------------------------------------
+# Ozet
+# ---------------------------------------------------------------------------
+Write-Log ""Tum ayarlar uygulandi."" ""OK""
+if ($restartNeeded) {
+    Write-Log ""Parola korumali paylasim ayarinin GUI'de yansimasi icin YENIDEN BASLATMA gerekiyor."" ""UYARI""
+}";
+
+            await RunPowershell(
+                ayarlarCmdStart + ayarlarCmd1 + ayarlarCmdEnd,
+                onLogLine
+            );
+            await RunPowershell(
+                ayarlarCmdStart + ayarlarCmd2 + ayarlarCmdEnd,
+                onLogLine
+            );
+            await RunPowershell(
+                ayarlarCmdStart + ayarlarCmd3 + ayarlarCmdEnd,
+                onLogLine
+            );
+            await RunPowershell(
+                ayarlarCmdStart + ayarlarCmd4 + ayarlarCmdEnd,
+                onLogLine
+            );
         }
     }
 }

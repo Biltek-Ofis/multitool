@@ -45,7 +45,12 @@ namespace BiltekMultiTool
             ";
             await Utils.RunPowershell(
                 command,
-                line => Log(line)
+                line => {
+                    Dispatcher.Invoke(() =>
+                    {
+                        Log(line);
+                    });
+                }
             );
             SetButtonsEnabled(true);
         }
@@ -101,7 +106,34 @@ namespace BiltekMultiTool
             }
             else
                 Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
+            
 
+
+            Log("Ayarlar Yapılıyor");
+
+            DesktopIcons.EnableAll((line) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    Log(line);
+                });
+            });
+            await TemaDuzenleyici.SetDefault((line) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    Log(line);
+                });
+            });
+            
+            Log("Ağ ayarları Yapılıyor");
+            await Utils.NetworkAyarlari((line) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    Log(line);
+                });
+            });
             SetButtonsEnabled(true);
         }
         List<(string key, int value)> lanmanList = new List<(string key, int value)>
@@ -139,7 +171,12 @@ namespace BiltekMultiTool
                 string command = @"Set-SmbClientConfiguration -RequireSecuritySignature $false -EnableSecuritySignature $false -Force";
                 var (success, _) = await Utils.RunPowershell(
                     command,
-                    line => Log(line)
+                    line => {
+                        Dispatcher.Invoke(() =>
+                        {
+                            Log(line);
+                        });
+                    }
                 );
                 if (success)
                 {
@@ -153,7 +190,12 @@ namespace BiltekMultiTool
                     Log("\n         Daha sonra alttan \"Uygula\" sonra \"Tamam\"a tıklayın");
                     var (success2, _) = await Utils.RunPowershell(
                         "Start-Process gpedit.msc",
-                        line => Log(line)
+                        line => {
+                            Dispatcher.Invoke(() =>
+                            {
+                                Log(line);
+                            });
+                        }
                     );
                     if (success2)
                     {
@@ -183,7 +225,12 @@ namespace BiltekMultiTool
             ";
             var (success, _) = await Utils.RunPowershell(
                 command,
-                line => Log(line)
+                line => {
+                    Dispatcher.Invoke(() =>
+                    {
+                        Log(line);
+                    });
+                }
             );
             if (success)
                 Log("Yazıcı düzeltme tamamlandi.");
@@ -200,7 +247,12 @@ namespace BiltekMultiTool
             ";
             var (success, _) = await Utils.RunPowershell(
                 command,
-                line => Log(line)
+                line => {
+                    Dispatcher.Invoke(() =>
+                    {
+                        Log(line);
+                    });
+                }
             );
             if (success)
                 Log("Eksik özellikler yüklendi.");

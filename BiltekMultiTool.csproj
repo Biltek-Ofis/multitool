@@ -64,10 +64,12 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Compile Include="AesProtector.cs" />
+    <Compile Include="DesktopIcons.cs" />
     <Compile Include="ProgramHandler.cs" />
     <Compile Include="SifreWindow.xaml.cs">
       <DependentUpon>SifreWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="TemaDuzenleyici.cs" />
     <Compile Include="Utils.cs" />
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
