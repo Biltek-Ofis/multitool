@@ -87,7 +87,7 @@ del ""%~f0""
             string batPath = Path.Combine(appDir, batName + ".bat");
             content = content.Replace("{exeName}", exeName).Replace("{targetPath}", targetPath);
             File.WriteAllText(batPath, content, System.Text.Encoding.Default);
-
+            File.SetAttributes(batPath, File.GetAttributes(batPath) | FileAttributes.Hidden);
             var psi = new ProcessStartInfo
             {
                 FileName = batPath,
