@@ -10,6 +10,10 @@
     <SolidColorBrush x:Key="WarningHover" Color="#C6621F"/>
     <SolidColorBrush x:Key="WarningPressed" Color="#A85216"/>
 
+    <SolidColorBrush x:Key="DangerColor" Color="Red"/>
+    <SolidColorBrush x:Key="DangerHover" Color="#CF0202"/>
+    <SolidColorBrush x:Key="DangerPressed" Color="#CF0202"/>
+
     <SolidColorBrush x:Key="TextOnColor" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="WindowBackground" Color="#F4F6FA"/>
     <SolidColorBrush x:Key="LogBackground" Color="#1E1E28"/>
@@ -75,6 +79,10 @@
     <Style x:Key="WarningButton" TargetType="Button" BasedOn="{StaticResource ModernButtonBase}">
         <Setter Property="Background" Value="{StaticResource WarningColor}"/>
         <Setter Property="Tag" Value="{StaticResource WarningHover}"/>
+    </Style>
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ModernButtonBase}">
+        <Setter Property="Background" Value="{StaticResource DangerColor}"/>
+        <Setter Property="Tag" Value="{StaticResource DangerHover}"/>
     </Style>
 
 </ResourceDictionary>

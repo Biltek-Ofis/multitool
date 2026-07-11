@@ -317,6 +317,14 @@ namespace BiltekMultiTool
             }
             EnableUI(true);
         }
+        private void BtnImha_Click(object sender, RoutedEventArgs e)
+        {
+            EnableUI(false);
+            MessageBoxResult messageBoxResult = MessageBox.Show("Programı imha etmek istediğinize emin misiniz?", "İmha Et", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (messageBoxResult == MessageBoxResult.Yes)
+                ProgramHandler.DestroyItself();
+            EnableUI(true);
+        }
 
         private void Log(string message)
         {

@@ -5,11 +5,12 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:BiltekMultiTool"
         mc:Ignorable="d"
-        Title="Biltek Multi Tool" Height="550" Width="550"
+        Title="Biltek Multi Tool" Height="580" Width="550"
         WindowStartupLocation="CenterScreen"
         >
     <Grid Margin="28">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -91,12 +92,20 @@
             Style="{StaticResource PrimaryButton}"
             Margin="0,0,0,12"
             Click="BtnWin11YeniSagTik_Click" Cursor="Hand"/>
+        <Button Grid.Row="5"
+            Grid.Column="0"
+            Grid.ColumnSpan="3"
+            x:Name="BtnImha"
+            Content="Programı İmha Et"
+            Style="{StaticResource DangerButton}"
+            Margin="0,0,0,12"
+            Click="BtnImha_Click" Cursor="Hand"/>
 
-        <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Text="İşlem Günlüğü"
+        <TextBlock Grid.Row="6" Grid.ColumnSpan="3" Text="İşlem Günlüğü"
                    FontSize="12" FontWeight="SemiBold"
                    Foreground="#6B7280" Margin="0,0,0,6"/>
 
-        <Border Grid.Row="6" Grid.ColumnSpan="3" Background="{StaticResource LogBackground}" CornerRadius="10">
+        <Border Grid.Row="7" Grid.ColumnSpan="3" Background="{StaticResource LogBackground}" CornerRadius="10">
             <TextBox x:Name="TxtLog"
                      Background="Transparent"
                      Foreground="{StaticResource LogText}"
