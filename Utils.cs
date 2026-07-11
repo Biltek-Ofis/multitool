@@ -5,7 +5,6 @@ using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Threading;
 using System.Xml.Serialization;
 
 namespace BiltekMultiTool
@@ -63,7 +62,15 @@ namespace BiltekMultiTool
         }
         public static Task<(bool success, string output)> RunPowershell(string command, Action<string> onLogLine, bool requireAdmin = false)
         {
-            byte[] commandBytes = System.Text.Encoding.Unicode.GetBytes(command);
+            string encodingFix = @"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; 
+$OutputEncoding = [System.Text.Encoding]::UTF8;
+";
+            string fullCommand = $@"
+{encodingFix}
+{command}
+";
+            byte[] commandBytes = System.Text.Encoding.Unicode.GetBytes(fullCommand);
             string encodedCommand = Convert.ToBase64String(commandBytes);
             return RunAppShell(
                 "powershell.exe",
@@ -175,17 +182,17 @@ namespace BiltekMultiTool
             process.Start();
         }
         public static readonly HttpClient client = new HttpClient();
-        public static async Task DownloadFile(string url, string output)
+        public static async Task DownloadFile(string url, string output, Action<string> onLogLine)
         {
             try
             {
                 byte[] fileBytes = await client.GetByteArrayAsync(url);
                 File.WriteAllBytes(output, fileBytes);
-                Console.WriteLine("Download complete!");
+                onLogLine("İndirme Tamamlandı!");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error: {ex.Message}");
+                onLogLine($"Hata: {ex.Message}");
             }
         }
         public static bool ShowMessage(string message)
@@ -345,13 +352,13 @@ function Write-Log {
 # 1) Ağ Bulmayı Açma
 # ---------------------------------------------------------------------------
 try {
-    Write-Log ""Ag Bulma aciliyor.."" ""BILGI""
+    Write-Log ""Ağ Bulma açılıyor.."" ""BILGI""
     
     Get-NetFirewallRule | Where-Object { $_.Group -eq '@FirewallAPI.dll,-28502' -or $_.DisplayName -like 'Network Discovery*' -or $_.DisplayName -like 'Ağ Bulma*' } | Enable-NetFirewallRule
 
-    Write-Log ""Ag Bulma acildi.."" ""BILGI""
+    Write-Log ""Ağ Bulma açıldı.."" ""BILGI""
 } catch {
-    Write-Log ""Ag Bulma acilirken hata: $($_.Exception.Message)"" ""HATA""
+    Write-Log ""Ağ Bulma açılırken hata: $($_.Exception.Message)"" ""HATA""
 }
 ";
             string ayarlarCmd2 = @"
@@ -359,13 +366,13 @@ try {
 # 2) Dosya ve Yazici Paylaşımını Açma
 # ---------------------------------------------------------------------------
 try {
-    Write-Log ""Dosya ve Yazici Paylasimi aciliyor.."" ""BILGI""
+    Write-Log ""Dosya ve Yazıcı Paylaşımı açılıyor.."" ""BILGI""
     
     Get-NetFirewallRule | Where-Object { $_.Group -eq '@FirewallAPI.dll,-28144' -or $_.DisplayName -like 'Dosya ve Yazıcı Paylaşımı*' -or $_.DisplayName -like 'File and Printer Sharing*' } | Enable-NetFirewallRule
 
-    Write-Log ""Dosya ve Yazici Paylasimi.."" ""BILGI""
+    Write-Log ""Dosya ve Yazıcı Paylaşımı açıldı.."" ""BILGI""
 } catch {
-    Write-Log ""Dosya ve Yazici Paylasimi acilirken hata: $($_.Exception.Message)"" ""HATA""
+    Write-Log ""Dosya ve Yazıcı Paylaşımı açılırken hata: $($_.Exception.Message)"" ""HATA""
 }
 ";
             string ayarlarCmd3 = @"
@@ -373,31 +380,31 @@ try {
 # 3) Ortak (Public) Klasor Paylasimi - var olan paylasimi da duzeltir
 # ---------------------------------------------------------------------------
 try {
-    Write-Log ""Ortak (Public) klasor paylasimi aciliyor.."" ""BILGI""
+    Write-Log ""Ortak (Public) klasör paylaşımı açılıyor.."" ""BILGI""
     $publicPath  = $env:Public
     $existing    = Get-SmbShare -Name ""Public"" -ErrorAction SilentlyContinue
  
     if (-not $existing) {
         New-SmbShare -Name ""Public"" -Path $publicPath -FullAccess ""Everyone"" | Out-Null
-        Write-Log ""Public paylasimi olusturuldu ($publicPath)."" ""OK""
+        Write-Log ""Public paylaşımı olusturuldu ($publicPath)."" ""OK""
     }
     else {
         if ($existing.Path -ne $publicPath) {
-            Write-Log ""Mevcut 'Public' paylasimi farkli bir yolu gosteriyor ($($existing.Path)). Yeniden olusturuluyor."" ""UYARI""
+            Write-Log ""Mevcut 'Public' paylaşımı farklı bir yolu gösteriyor ($($existing.Path)). Yeniden oluşturuluyor."" ""UYARI""
             Remove-SmbShare -Name ""Public"" -Force
             New-SmbShare -Name ""Public"" -Path $publicPath -FullAccess ""Everyone"" | Out-Null
-            Write-Log ""Public paylasimi dogru yola yeniden olusturuldu."" ""OK""
+            Write-Log ""Public paylaşımı doğru yola yeniden oluşturuldu."" ""OK""
         }
         else {
-            Write-Log ""Public paylasimi zaten mevcut, izinler kontrol ediliyor."" ""BILGI""
+            Write-Log ""Public paylaşımı zaten mevcut, izinler kontrol ediliyor."" ""BILGI""
         }
  
         $access = Get-SmbShareAccess -Name ""Public"" | Where-Object { $_.AccountName -match ""Everyone"" }
         if (-not $access -or $access.AccessRight -ne ""Full"") {
             Grant-SmbShareAccess -Name ""Public"" -AccountName ""Everyone"" -AccessRight Full -Force | Out-Null
-            Write-Log ""Everyone icin Full erisim izni verildi."" ""OK""
+            Write-Log ""Everyone icin Full erişim izni verildi."" ""OK""
         } else {
-            Write-Log ""Everyone icin Full erisim izni zaten mevcut."" ""OK""
+            Write-Log ""Everyone icin Full erişim izni zaten mevcut."" ""OK""
         }
     }
  
@@ -415,14 +422,14 @@ try {
             )
             $acl.AddAccessRule($rule)
             Set-Acl -Path $publicPath -AclObject $acl
-            Write-Log ""Public klasoru NTFS izinlerine Everyone/FullControl eklendi."" ""OK""
+            Write-Log ""Public klasöru NTFS izinlerine Everyone/FullControl eklendi."" ""OK""
         }
     } catch {
-        Write-Log ""NTFS izinleri ayarlanirken hata: $($_.Exception.Message)"" ""UYARI""
+        Write-Log ""NTFS izinleri ayarlanırken hata: $($_.Exception.Message)"" ""UYARI""
     }
  
 } catch {
-    Write-Log ""Ortak klasor paylasimi ayarlanirken hata: $($_.Exception.Message)"" ""HATA""
+    Write-Log ""Ortak klasör paylaşımı ayarlanırken hata: $($_.Exception.Message)"" ""HATA""
 }
 ";
             string ayarlarCmd4 = @"
@@ -430,7 +437,7 @@ try {
 # 4) Parola Korumali Paylasimi Kapat
 # ---------------------------------------------------------------------------
 try {
-    Write-Log ""Parola korumali paylasim aciliyor.."" ""BILGI""
+    Write-Log ""Parola korumalı paylaşım açılıyor.."" ""BILGI""
     $lsaPath = ""HKLM:\SYSTEM\CurrentControlSet\Control\Lsa""
     $lanmanPath = ""HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters""
  
@@ -445,7 +452,7 @@ try {
         Set-ItemProperty -Path $lanmanPath -Name ""restrictnullsessaccess"" -Value 0 -Type DWord
         $restartNeeded = $true
     }
-    Write-Log ""Parola korumali paylasim registry ayarlari uygulandi."" ""OK""
+    Write-Log ""Parola korumalı paylaşım registry ayarları uygulandı."" ""OK""
  
     # Guest hesabi ayarlari - ADSI (WinNT provider) kullanilir, cunku Get-LocalUser/
     # Enable-LocalUser/Set-LocalUser cmdlet'leri Microsoft.PowerShell.LocalAccounts
@@ -463,7 +470,7 @@ try {
         if ($flags -band $ADS_UF_ACCOUNTDISABLE) {
             $guest.UserFlags = $flags -bxor $ADS_UF_ACCOUNTDISABLE
             $guest.SetInfo()
-            Write-Log ""Guest hesabi etkinlestirildi (varsayilan olarak kapaliydi)."" ""OK""
+            Write-Log ""Guest hesabı etkinleştirildi (varsayılan olarak kapalıydı)."" ""OK""
             $restartNeeded = $true
             $flags = [int]$guest.UserFlags.Value
         }
@@ -471,19 +478,19 @@ try {
         if (-not ($flags -band $ADS_UF_DONT_EXPIRE_PASSWD)) {
             $guest.UserFlags = $flags -bor $ADS_UF_DONT_EXPIRE_PASSWD
             $guest.SetInfo()
-            Write-Log ""Guest hesabi sifre suresi 'hicbir zaman dolmaz' olarak ayarlandi."" ""OK""
+            Write-Log ""Guest hesabı şifre siresi 'hiçbir zaman dolmaz' olarak ayarlandı."" ""OK""
         }
  
-        # Guest sifresini bosalt - yerel parola politikasi izin vermeyebilir, o yuzden try/catch
+        # Guest şifresini kaldır - yerel parola politikasi izin vermeyebilir, o yüzden try/catch
         try {
             $guest.SetPassword("""")
             $guest.SetInfo()
-            Write-Log ""Guest hesabinin sifresi bosaltildi."" ""OK""
+            Write-Log ""Guest hesabinin şifresi kaldırıldı."" ""OK""
         } catch {
-            Write-Log ""Guest sifresi bosaltilamadi (yerel parola politikasi engelliyor olabilir): $($_.Exception.Message)"" ""UYARI""
+            Write-Log ""Guest sifresi kaldırılamadı (yerel parola politikası engelliyor olabilir): $($_.Exception.Message)"" ""UYARI""
         }
     } catch {
-        Write-Log ""Guest hesabi bulunamadi/erisilemedi (bazi Windows surumlerinde yeniden adlandirilmis olabilir): $($_.Exception.Message)"" ""UYARI""
+        Write-Log ""Guest hesabi bulunamadı/erişilemedi (bazı Windows sürümlerinde yeniden adlandırılmış olabilir): $($_.Exception.Message)"" ""UYARI""
     }
  
     # Bos sifreli hesaplarin sadece konsoldan degil ag uzerinden de giris yapabilmesi icin.
@@ -492,7 +499,7 @@ try {
     $currentBlank = (Get-ItemProperty -Path $lblankPath -Name ""LimitBlankPasswordUse"" -ErrorAction SilentlyContinue).LimitBlankPasswordUse
     if ($currentBlank -ne 0) {
         Set-ItemProperty -Path $lblankPath -Name ""LimitBlankPasswordUse"" -Value 0 -Type DWord
-        Write-Log ""LimitBlankPasswordUse 0 olarak ayarlandi (bos sifreli hesaplar artik ag uzerinden de erisebilir)."" ""OK""
+        Write-Log ""LimitBlankPasswordUse 0 olarak ayarlandı (boş şifreli hesaplar artık ağ üzerinden de erişebilir)."" ""OK""
         $restartNeeded = $true
     } else {
         Write-Log ""LimitBlankPasswordUse zaten 0."" ""BILGI""
@@ -516,17 +523,17 @@ try {
     if ($currentPolicy -ne 1) {
         & reg.exe add $policyPath /v LocalAccountTokenFilterPolicy /t REG_DWORD /d 1 /f /reg:64 | Out-Null
         if ($LASTEXITCODE -eq 0) {
-            Write-Log ""LocalAccountTokenFilterPolicy 1 olarak ayarlandi (reg.exe /reg:64, WOW64 yonlendirmesinden bagimsiz)."" ""OK""
+            Write-Log ""LocalAccountTokenFilterPolicy 1 olarak ayarlandı (reg.exe /reg:64, WOW64 yönlendirmesinden bağımsız)."" ""OK""
             $restartNeeded = $true
         } else {
-            Write-Log ""LocalAccountTokenFilterPolicy ayarlanamadi (reg.exe cikis kodu: $LASTEXITCODE)."" ""HATA""
+            Write-Log ""LocalAccountTokenFilterPolicy ayarlanamadı (reg.exe cıkış kodu: $LASTEXITCODE)."" ""HATA""
         }
     } else {
         Write-Log ""LocalAccountTokenFilterPolicy zaten 1."" ""BILGI""
     }
  
 } catch {
-    Write-Log ""Parola korumali paylasim ayarlanirken hata: $($_.Exception.Message)"" ""HATA""
+    Write-Log ""Parola korumalı paylaşım ayarlanırken hata: $($_.Exception.Message)"" ""HATA""
 }
  
  ";
@@ -534,9 +541,9 @@ try {
 # ---------------------------------------------------------------------------
 # Ozet
 # ---------------------------------------------------------------------------
-Write-Log ""Tum ayarlar uygulandi."" ""OK""
+Write-Log ""Tum ayarlar uygulandı."" ""OK""
 if ($restartNeeded) {
-    Write-Log ""Parola korumali paylasim ayarinin GUI'de yansimasi icin YENIDEN BASLATMA gerekiyor."" ""UYARI""
+    Write-Log ""Parola korumalı paylaşım ayarının GUI'de yansıması icin YENIDEN BAŞLATMA gerekebilir."" ""UYARI""
 }";
 
             await RunPowershell(

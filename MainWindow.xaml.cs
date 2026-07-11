@@ -43,7 +43,7 @@ namespace BiltekMultiTool
             string command = @"
                 $ProgressPreference = 'SilentlyContinue'
                 irm ""https://get.activated.win/"" | iex
-                Write-Output 'Islem Tamamlandi'
+                Write-Output 'İşlem Tamamlandı'
             ";
             await Utils.RunPowershell(
                 command,
@@ -78,12 +78,22 @@ namespace BiltekMultiTool
             
             Log("BiltekDesk indirmesi basliyor...");
             string biltekDeskPath = Path.Combine(path, "BiltekDesk.exe");
-            await Utils.DownloadFile("https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe", biltekDeskPath);
+            await Utils.DownloadFile(
+                "https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe", 
+                biltekDeskPath,
+                (line) =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        Log(line);
+                    });
+                }
+            );
             Log("Biltekdesk kurulumu çalıştırılıyor..");
             Utils.RunApp(biltekDeskPath, "--silent-install");
 
             RootObject rootObject = await Utils.GetMetaFile();
-            if(rootObject != null)
+            if (rootObject != null)
             {
                 foreach (var item in rootObject.Downloads.Items)
                 {
@@ -97,7 +107,16 @@ namespace BiltekMultiTool
                     if (downloadPath.Length == 0)
                         continue;
                     Log(nameRaw + " indirmesi başlıyor...");
-                    await Utils.DownloadFile(item.DownloadUrl, downloadPath);
+                    await Utils.DownloadFile(
+                        item.DownloadUrl, downloadPath,
+                        (line) =>
+                        {
+                            Dispatcher.Invoke(() =>
+                            {
+                                Log(line);
+                            });
+                        }
+                    );
                     if (item.Type == "desktop")
                         Log(nameRaw + " masaüstüne indirildi.");
                     else
@@ -108,8 +127,6 @@ namespace BiltekMultiTool
             }
             else
                 Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
-            
-
 
             Log("Ayarlar Yapılıyor");
 
@@ -235,7 +252,7 @@ namespace BiltekMultiTool
                 }
             );
             if (success)
-                Log("Yazıcı düzeltme tamamlandi.");
+                Log("Yazıcı düzeltme tamamlandı.");
             else
                 Log("Yazıcı düzeltme başarısız.");
             EnableUI(true);
@@ -311,7 +328,7 @@ namespace BiltekMultiTool
         }
         private void EnableUI(bool enabled)
         {
-            disableQuit = enabled;
+            disableQuit = !enabled;
             BtnWindowsActivation.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled
                 = BtnYaziciDuzeltme.IsEnabled
@@ -366,7 +383,7 @@ namespace BiltekMultiTool
         }
         protected override void OnClosing(CancelEventArgs e)
         {
-            if (!disableQuit)
+            if (disableQuit)
             {
                 e.Cancel = true;
             }
