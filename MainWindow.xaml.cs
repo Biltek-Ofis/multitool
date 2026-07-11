@@ -350,7 +350,8 @@ namespace BiltekMultiTool
                 = BtnKonukErisimi.IsEnabled
                 = BtnWin11EskiSagTik.IsEnabled
                 = BtnWin11YeniSagTik.IsEnabled
-                = BtnEksikOzellikler.IsEnabled = enabled;
+                = BtnEksikOzellikler.IsEnabled 
+                = BtnImha.IsEnabled = enabled;
         }
         private void AskForRestart()
         {
