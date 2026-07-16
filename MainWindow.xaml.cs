@@ -245,23 +245,109 @@ namespace BiltekMultiTool
         private async void BtnYaziciDuzeltme_Click(object sender, RoutedEventArgs e)
         {
             EnableUI(false);
-            Log("Yazıcı düzeltme başlatılıyor...");
-            string command = @"
-                Set-ItemProperty -Path ""HKLM:\SYSTEM\CurrentControlSet\Control\Print"" RpcAuthnLevelPrivacyEnabled -Value 0 -Force
-            ";
-            var (success, _) = await Utils.RunPowershell(
-                command,
-                line => {
-                    Dispatcher.Invoke(() =>
-                    {
-                        Log(line);
-                    });
+            try
+            {
+                Log("Yazıcı düzeltme başlatılıyor...");
+                Log("Gerekli kayıt defteri girdileri ekleniyor.");
+                Utils.SetRegValue(
+                    RegistryHive.LocalMachine,
+                    @"SYSTEM\CurrentControlSet\Control\Print",
+                    "RpcAuthnLevelPrivacyEnabled",
+                    0
+                );
+                Utils.SetRegValue(
+                    RegistryHive.LocalMachine,
+                    @"SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC",
+                    "RpcUseNamedPipeProtocol",
+                    1
+                );
+                
+                string command1 = @"
+try {
+    # 1. Klasik RPC Kimlik Doğrulama Ayarı
+    $path1 = ""HKLM:\SYSTEM\CurrentControlSet\Control\Print""
+    if (-not (Test-Path $path1)) { New-Item -Path $path1 -Force | Out-Null }
+    Set-ItemProperty -Path $path1 -Name ""RpcAuthnLevelPrivacyEnabled"" -Value 0 -Type DWord -Force
+
+    # 2. RPC Protokol Seçimi Klasörü Oluşturma ve Ayarlama
+    $path2 = ""HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC""
+    if (-not (Test-Path $path2)) { New-Item -Path $path2 -Force | Out-Null }
+    Set-ItemProperty -Path $path2 -Name ""RpcUseNamedPipeProtocol"" -Value 1 -Type DWord -Force
+
+    # 3. Grup İlkesi RPC Protokol Ayarı
+    $path3 = ""HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers""
+    if (-not (Test-Path $path3)) { New-Item -Path $path3 -Force | Out-Null }
+    Set-ItemProperty -Path $path3 -Name ""RpcProtocols"" -Value 1 -Type DWord -Force
+
+    gpupdate /force
+    exit 0
+} catch {
+    Write-Output ""[HATA] Reg kayıtları eklenemedi: $($_.Exception.Message)""
+    exit 1
+}";
+                var (success1, _) = await Utils.RunPowershell(
+                    command1,
+                    line => {
+                        Dispatcher.Invoke(() =>
+                        {
+                            Log(line);
+                        });
+                    }
+                );
+                Log("Gerekli kayıt defteri girdileri eklendi.");
+                string command2 = @"
+try {
+    Write-Output ""Yazdırma Biriktiricisi hizmeti yeniden başlatılıyor.""
+    Restart-Service -Name Spooler -Force -ErrorAction Stop
+    Write-Output ""Yazdırma Biriktiricisi hizmeti başarıyla yeniden başlatıldı.""
+    exit 0
+} catch {
+    Write-Output ""[HATA] Hizmet durdurulamadı: $($_.Exception.Message)""
+    exit 1
+}";
+                var (success2, _) = await Utils.RunPowershell(
+                    command2,
+                    line => {
+                        Dispatcher.Invoke(() =>
+                        {
+                            Log(line);
+                        });
+                    }
+                );
+                if (!success2)
+                {
+                    Log("Bilgisayarı yeniden başlatmanız gerekiyor!");
+                    AskForRestart();
+                    EnableUI(true);
+                    return;
                 }
-            );
-            if (success)
                 Log("Yazıcı düzeltme tamamlandı.");
-            else
+                var (success3, _) = await Utils.RunPowershell(
+                        "Start-Process gpedit.msc",
+                        line => {
+                            Dispatcher.Invoke(() =>
+                            {
+                                Log(line);
+                            });
+                        }
+                    );
+                if (success3)
+                    Log(@"Son olarak açılan ""Yerel Grup İlkesi Düzenleyicisi"" penceresinde:");
+                else
+                    Log(@"Son olarak arama veya çalıştıra gpedit.msc yazıp çıkan ""Yerel Grup İlkesi Düzenleyicisi"" penceresini açın");
+                Log("   Bilgisayar Yapılandırması > Yönetim Şablonları > Yazıcılar bölümünde");
+                Log(@"   ""RPC bağlantı ayarlarını yapılandır"" seçeneğine çift tıklayın.");
+                Log("   Açılan pencerede özelliği etkinleştirin.");
+                Log(@"   Daha sonra sol altındaki ""Giden RPC bağlantıları için kullanılacak protokol"" seçeneğini");
+                Log(@"   ""Adlandırılmış kanallar üzerinden RPC"" olarak değiştirin.");
+                Log(@"   Sonra uygula ve ardından tamam'a basın.");
+                Log(@"   Artık yazıcıya bağlanmayı deneyebilirsiniz.");
+            }
+            catch (Exception ex)
+            {
                 Log("Yazıcı düzeltme başarısız.");
+                Log($"{ex}");
+            }
             EnableUI(true);
         }
         private async void BtnEksikOzellikler_Click(object sender, RoutedEventArgs e)
@@ -337,8 +423,10 @@ namespace BiltekMultiTool
         {
             Dispatcher.Invoke(() =>
             {
-                TxtLog.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}\n");
+                string msg = $"[{DateTime.Now:HH:mm:ss}] {message}\n";
+                TxtLog.AppendText(msg);
                 TxtLog.ScrollToEnd();
+                Console.WriteLine(msg);
             });
         }
         private void EnableUI(bool enabled)
