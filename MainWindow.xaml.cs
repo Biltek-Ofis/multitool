@@ -35,10 +35,11 @@ namespace BiltekMultiTool
         {
             EnableUI(false);
             Log("Windows etkinleştirmesi başlatılıyor...");
-            Log("Açılan Menüde:");
-            Log("   Windows Etkinleştirme için: 1");
-            Log("   Office Etkinleştirme için: 3-3");
-            Log("önerilir");
+            Log("", printDate: false);
+            Log("Açılan Menüde:", printDate: false);
+            Log("    Windows Etkinleştirme için: 1", printDate: false);
+            Log("    Office Etkinleştirme için: 3-3", printDate: false);
+            Log("önerilir", printDate: false);
             
             string command = @"
                 $ErrorActionPreference = 'Continue'
@@ -206,14 +207,15 @@ namespace BiltekMultiTool
                 );
                 if (success)
                 {
-                    Log("Ağ konuk erişimi düzeltildi. Son adım olarak. Şunları yapın:");
-                    Log("\n       Açılan Yere Grup İlkesi düzenleyicisinde");
-                    Log("\n       Soldan:");
-                    Log("\n         Bilgisayar Yapılandırması > Yönetim şablonları > Ağ > Lanman İş İstansyonu");
-                    Log("\n       Sağ tarafa geçip:");
-                    Log("\n         \"Güvenli olmayan konuk oturum açma işlemlerini etkinleştir\"");
-                    Log("\n         Seçeneğine çift tıklayıp etkin olarak ayarlayın.");
-                    Log("\n         Daha sonra alttan \"Uygula\" sonra \"Tamam\"a tıklayın");
+                    Log("", printDate: false);
+                    Log("Ağ konuk erişimi düzeltildi. Son adım olarak. Şunları yapın:", printDate: false);
+                    Log(@"    Açılan ""Yerel Grup İlkesi Düzenleyicisi"" penceresinde", printDate: false);
+                    Log("    Soldan:", printDate: false);
+                    Log("    Bilgisayar Yapılandırması > Yönetim şablonları > Ağ > Lanman İş İstansyonu", printDate: false);
+                    Log("    Sağ tarafa geçip:", printDate: false);
+                    Log(@"    ""Güvenli olmayan konuk oturum açma işlemlerini etkinleştir""", printDate: false);
+                    Log("    Seçeneğine çift tıklayıp etkin olarak ayarlayın.", printDate: false);
+                    Log("    Daha sonra alttan \"Uygula\" sonra \"Tamam\"a tıklayın", printDate: false);
                     var (success2, _) = await Utils.RunPowershell(
                         "Start-Process gpedit.msc",
                         line => {
@@ -331,17 +333,18 @@ try {
                             });
                         }
                     );
+                Log("", printDate: false);
                 if (success3)
-                    Log(@"Son olarak açılan ""Yerel Grup İlkesi Düzenleyicisi"" penceresinde:");
+                    Log(@"Son olarak açılan ""Yerel Grup İlkesi Düzenleyicisi"" penceresinde:", printDate: false);
                 else
-                    Log(@"Son olarak arama veya çalıştıra gpedit.msc yazıp çıkan ""Yerel Grup İlkesi Düzenleyicisi"" penceresini açın");
-                Log("   Bilgisayar Yapılandırması > Yönetim Şablonları > Yazıcılar bölümünde");
-                Log(@"   ""RPC bağlantı ayarlarını yapılandır"" seçeneğine çift tıklayın.");
-                Log("   Açılan pencerede özelliği etkinleştirin.");
-                Log(@"   Daha sonra sol altındaki ""Giden RPC bağlantıları için kullanılacak protokol"" seçeneğini");
-                Log(@"   ""Adlandırılmış kanallar üzerinden RPC"" olarak değiştirin.");
-                Log(@"   Sonra uygula ve ardından tamam'a basın.");
-                Log(@"   Artık yazıcıya bağlanmayı deneyebilirsiniz.");
+                    Log(@"Son olarak arama veya çalıştıra gpedit.msc yazıp çıkan ""Yerel Grup İlkesi Düzenleyicisi"" penceresini açın:", printDate: false);
+                Log("    Bilgisayar Yapılandırması > Yönetim Şablonları > Yazıcılar bölümünde", printDate: false);
+                Log(@"    ""RPC bağlantı ayarlarını yapılandır"" seçeneğine çift tıklayın.", printDate: false);
+                Log("    Açılan pencerede özelliği etkinleştirin.", printDate: false);
+                Log(@"    Daha sonra sol altındaki ""Giden RPC bağlantıları için kullanılacak protokol"" seçeneğini", printDate: false);
+                Log(@"    ""Adlandırılmış kanallar üzerinden RPC"" olarak değiştirin.", printDate: false);
+                Log(@"    Daha sonra alttan ""Uygula"" sonra ""Tamam""a tıklayın", printDate: false);
+                Log(@"    Artık yazıcıya bağlanmayı deneyebilirsiniz.", printDate: false);
             }
             catch (Exception ex)
             {
@@ -419,11 +422,14 @@ try {
             EnableUI(true);
         }
 
-        private void Log(string message)
+        private void Log(string message, bool printDate = true)
         {
             Dispatcher.Invoke(() =>
             {
-                string msg = $"[{DateTime.Now:HH:mm:ss}] {message}\n";
+                string msg = "";
+                if (printDate)
+                    msg += $"[{DateTime.Now:HH:mm:ss}] ";
+                msg += $"{message}\n";
                 TxtLog.AppendText(msg);
                 TxtLog.ScrollToEnd();
                 Console.WriteLine(msg);
