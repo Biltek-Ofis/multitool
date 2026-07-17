@@ -249,7 +249,7 @@ namespace BiltekMultiTool
             EnableUI(false);
             try
             {
-                Log("Yazıcı düzeltme başlatılıyor...");
+                Log("Yazıcı paylaşımı düzeltme başlatılıyor...");
                 Log("Gerekli kayıt defteri girdileri ekleniyor.");
                 Utils.SetRegValue(
                     RegistryHive.LocalMachine,
@@ -296,7 +296,7 @@ try {
                     EnableUI(true);
                     return;
                 }
-                Log("Yazıcı düzeltme tamamlandı.");
+                Log("Yazıcı paylaşımı düzeltme tamamlandı.");
                 var (success3, _) = await Utils.RunPowershell(
                         "Start-Process gpedit.msc",
                         line => {
