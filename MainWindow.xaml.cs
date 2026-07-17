@@ -263,38 +263,11 @@ namespace BiltekMultiTool
                     "RpcUseNamedPipeProtocol",
                     1
                 );
-                
-                string command1 = @"
-try {
-    # 1. Klasik RPC Kimlik Doğrulama Ayarı
-    $path1 = ""HKLM:\SYSTEM\CurrentControlSet\Control\Print""
-    if (-not (Test-Path $path1)) { New-Item -Path $path1 -Force | Out-Null }
-    Set-ItemProperty -Path $path1 -Name ""RpcAuthnLevelPrivacyEnabled"" -Value 0 -Type DWord -Force
-
-    # 2. RPC Protokol Seçimi Klasörü Oluşturma ve Ayarlama
-    $path2 = ""HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC""
-    if (-not (Test-Path $path2)) { New-Item -Path $path2 -Force | Out-Null }
-    Set-ItemProperty -Path $path2 -Name ""RpcUseNamedPipeProtocol"" -Value 1 -Type DWord -Force
-
-    # 3. Grup İlkesi RPC Protokol Ayarı
-    $path3 = ""HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers""
-    if (-not (Test-Path $path3)) { New-Item -Path $path3 -Force | Out-Null }
-    Set-ItemProperty -Path $path3 -Name ""RpcProtocols"" -Value 1 -Type DWord -Force
-
-    gpupdate /force
-    exit 0
-} catch {
-    Write-Output ""[HATA] Reg kayıtları eklenemedi: $($_.Exception.Message)""
-    exit 1
-}";
-                var (success1, _) = await Utils.RunPowershell(
-                    command1,
-                    line => {
-                        Dispatcher.Invoke(() =>
-                        {
-                            Log(line);
-                        });
-                    }
+                Utils.SetRegValue(
+                    RegistryHive.LocalMachine,
+                    @"SOFTWARE\Policies\Microsoft\Windows NT\Printers",
+                    "RpcProtocols",
+                    1
                 );
                 Log("Gerekli kayıt defteri girdileri eklendi.");
                 string command2 = @"
