@@ -77,48 +77,16 @@ namespace BiltekMultiTool
         private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
             EnableUI(false);
-            Log("Program kurulumları başlatılıyor...");
-
-            int id = new Random().Next(1000);
-            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), ProgramHandler.AppName + "-" + id.ToString());
-            if (!Directory.Exists(path))
-                Directory.CreateDirectory(path);
-
-            RootObject rootObject = await Utils.GetMetaFile();
-            if (rootObject != null)
+            try
             {
-                foreach (var item in rootObject.Downloads.Items)
-                {
-                    string name = Path.GetFileNameWithoutExtension(item.DownloadUrl);
-                    string nameRaw = NameRaw(name);
-                    string downloadPath = "";
-                    if (item.Type == "run")
-                        downloadPath = Path.Combine(path, name + ".exe");
-                    else if (item.Type == "desktop")
-                        downloadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".exe");
-                    if (downloadPath.Length == 0)
-                        continue;
-                    Log(nameRaw + " indirmesi başlıyor...");
-                    await Utils.DownloadFile(
-                        item.DownloadUrl, downloadPath,
-                        (line) =>
-                        {
-                            Dispatcher.Invoke(() =>
-                            {
-                                Log(line);
-                            });
-                        }
-                    );
-                    if (item.Type == "desktop")
-                        Log(nameRaw + " masaüstüne indirildi.");
-                    else
-                        Log(nameRaw + " kurulumu çalıştırılıyor...");
-                    if (item.Type != "desktop")
-                        Utils.RunApp(downloadPath, item.Arguments);
-                }
+                Log("Program kurulumları başlatılıyor...");
+                await ProgramlariIndir(ProgramType.STANDART);
             }
-            else
-                Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
+            catch (Exception ex)
+            {
+                Log("Test Programları Düzgün Bir Şekilde Kurulamadı");
+                Log(ex.Message);
+            }
 
             Log("Ayarlar Yapılıyor");
 
@@ -147,6 +115,110 @@ namespace BiltekMultiTool
             });
             EnableUI(true);
         }
+        private enum ProgramType
+        {
+            ALL,
+            STANDART,
+            TEST,
+        }
+        private async Task ProgramlariIndir(ProgramType programType)
+        {
+
+            RootObject rootObject = await Utils.GetMetaFile();
+            if (rootObject != null)
+            {
+                if(programType == ProgramType.ALL || programType == ProgramType.STANDART)
+                {
+                    foreach (var item in rootObject.Standart.Downloads.Items)
+                    {
+                        await IndirveKur(item);
+                    }
+                }
+                if (programType == ProgramType.ALL || programType == ProgramType.TEST)
+                {
+                    foreach (var item in rootObject.Test.Downloads.Items)
+                    {
+                        await IndirveKur(item);
+                    }
+                }
+                Log("Kurulumlar tamamlandı.");
+            }
+            else
+                Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
+        }
+
+        private async Task IndirveKur(DownloadItem item)
+        {
+            int id = new Random().Next(1000);
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), ProgramHandler.AppName + "-" + id.ToString());
+            if (!Directory.Exists(path))
+                Directory.CreateDirectory(path);
+            string downloadUrl = item.DownloadUrl.Replace("%b", Utils.Bit);
+            Console.WriteLine(downloadUrl);
+            string name = Path.GetFileNameWithoutExtension(downloadUrl);
+            string nameRaw = NameRaw(name);
+            string downloadPath = "";
+            if (item.Type == "run")
+                downloadPath = Path.Combine(path, name + ".exe");
+            else if (item.Type == "desktop")
+                downloadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".exe");
+            if (downloadPath.Length == 0)
+                return;
+            Log(nameRaw + " indirmesi başlıyor...");
+            string downloadUrlNoCache = downloadUrl + "?v=" + id;
+            await Utils.DownloadFile(
+                downloadUrl, downloadPath,
+                (line) =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        Log(line);
+                    });
+                }
+            );
+            if (item.Type == "desktop")
+                Log(nameRaw + " masaüstüne indirildi.");
+            else
+                Log(nameRaw + " kurulumu çalıştırılıyor...");
+            if (item.Type != "desktop")
+            {
+                if (item.RunAfterInstall)
+                {
+                    var (success, output) = await Utils.RunAppShell(downloadPath, item.Arguments,
+                        line => {
+                            Dispatcher.Invoke(() =>
+                            {
+                                Log(line);
+                            });
+                        }
+                    );
+                    if (success)
+                    {
+                        Log(nameRaw + " programı çalıştırılıyor.");
+                        Utils.RunApp(item.InstalledLocation);
+                    }
+                }
+                else
+                    Utils.RunApp(downloadPath, item.Arguments);
+            }
+        }
+
+        private async void BtnTestProgramlari_Click(object sender, RoutedEventArgs e)
+        {
+            EnableUI(false);
+            try
+            {
+                Log("Test programları kurulumu başlatılıyor...");
+                await ProgramlariIndir(ProgramType.TEST);
+            }
+            catch (Exception ex)
+            {
+                Log("Test programları düzgün bir şekilde kurulamadı");
+                Log(ex.Message);
+            }
+            EnableUI(true);
+        }
+
         List<(string key, int value)> lanmanList = new List<(string key, int value)>
         {
             ("AllowInsecureGuestAuth", 1),
@@ -397,6 +469,7 @@ try {
             disableQuit = !enabled;
             BtnWindowsActivation.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled
+                = BtnTestProgramlari.IsEnabled
                 = BtnYaziciDuzeltme.IsEnabled
                 = BtnKonukErisimi.IsEnabled
                 = BtnWin11EskiSagTik.IsEnabled

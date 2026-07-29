@@ -9,10 +9,18 @@ namespace BiltekMultiTool
         [XmlElement("Version")]
         public string Version { get; set; }
 
+        [XmlElement("Standart")]
+        public Programs Standart { get; set; }
+
+        [XmlElement("Test")]
+        public Programs Test { get; set; }
+    }
+
+    public class Programs
+    {
         [XmlElement("Downloads")]
         public DownloadList Downloads { get; set; }
     }
-
     public class DownloadList
     {
         [XmlElement("Item")]
@@ -21,9 +29,23 @@ namespace BiltekMultiTool
 
     public class DownloadItem
     {
-        public string Type { get; set; }
+        [XmlIgnore]
+        public string Type => TypeRaw?.Trim();
+        [XmlElement("Type")]
+        public string TypeRaw { get; set; }
         public bool RequireAdmin { get; set; }
-        public string DownloadUrl { get; set; }
-        public string Arguments { get; set; }
+        [XmlIgnore]
+        public string DownloadUrl => DownloadUrlRaw?.Trim();
+        [XmlElement("DownloadUrl")]
+        public string DownloadUrlRaw { get; set; }
+        [XmlIgnore]
+        public string Arguments => ArgumentsRaw?.Trim();
+        [XmlElement("Arguments")]
+        public string ArgumentsRaw { get; set; }
+        [XmlIgnore]
+        public string InstalledLocation => InstalledLocationRaw?.Trim();
+        [XmlElement("InstalledLocation")]
+        public string InstalledLocationRaw { get; set; }
+        public bool RunAfterInstall { get; set; }
     }
 }

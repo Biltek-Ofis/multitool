@@ -300,15 +300,17 @@ $OutputEncoding = [System.Text.Encoding]::UTF8;
                 block, $@"<{tagName}(?:\s+N=""[^""]*"")?>(.*?)</{tagName}>");
             return match.Success ? match.Groups[1].Value : string.Empty;
         }
+        public static string Bit
+        {
+            get => Environment.Is64BitOperatingSystem ? "64" : "32";
+        }
         public async static Task<RootObject> GetMetaFile()
         {
             try
             {
                 var xmlBuilder = new StringBuilder();
-
-                string bit = Environment.Is64BitOperatingSystem ? "64" : "32";
                 int rnd = new Random().Next(100000000);
-                string commandLinks = "(Invoke-RestMethod -Uri \"https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/x" + bit + ".xml?v=" + rnd.ToString() + "\").OuterXml";
+                string commandLinks = "(Invoke-RestMethod -Uri \"https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/meta.xml?v=" + rnd.ToString() + "\").OuterXml";
                 var (successLinks, _) = await RunPowershell(
                     commandLinks,
                     (line) =>
