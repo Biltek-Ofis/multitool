@@ -83,22 +83,6 @@ namespace BiltekMultiTool
             string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), ProgramHandler.AppName + "-" + id.ToString());
             if (!Directory.Exists(path))
                 Directory.CreateDirectory(path);
-            
-            Log("BiltekDesk indirmesi basliyor...");
-            string biltekDeskPath = Path.Combine(path, "BiltekDesk.exe");
-            await Utils.DownloadFile(
-                "https://github.com/BiltekDesk/releases/releases/download/latest/BiltekDesk.exe", 
-                biltekDeskPath,
-                (line) =>
-                {
-                    Dispatcher.Invoke(() =>
-                    {
-                        Log(line);
-                    });
-                }
-            );
-            Log("Biltekdesk kurulumu çalıştırılıyor..");
-            Utils.RunApp(biltekDeskPath, "--silent-install");
 
             RootObject rootObject = await Utils.GetMetaFile();
             if (rootObject != null)
@@ -130,7 +114,7 @@ namespace BiltekMultiTool
                     else
                         Log(nameRaw + " kurulumu çalıştırılıyor...");
                     if (item.Type != "desktop")
-                        Utils.RunApp(downloadPath);
+                        Utils.RunApp(downloadPath, item.Arguments);
                 }
             }
             else

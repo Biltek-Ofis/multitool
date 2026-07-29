@@ -24,5 +24,6 @@ namespace BiltekMultiTool
         public string Type { get; set; }
         public bool RequireAdmin { get; set; }
         public string DownloadUrl { get; set; }
+        public string Arguments { get; set; }
     }
 }
