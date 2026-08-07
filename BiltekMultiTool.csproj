@@ -81,6 +81,9 @@
     <Compile Include="AesProtector.cs" />
     <Compile Include="DesktopIcons.cs" />
     <Compile Include="ProgramHandler.cs" />
+    <Compile Include="IndirelecekProgramlariSec.xaml.cs">
+      <DependentUpon>IndirelecekProgramlariSec.xaml</DependentUpon>
+    </Compile>
     <Compile Include="SifreWindow.xaml.cs">
       <DependentUpon>SifreWindow.xaml</DependentUpon>
     </Compile>
@@ -99,6 +102,10 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Page Include="IndirelecekProgramlariSec.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="SifreWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>

@@ -17,6 +17,7 @@ namespace BiltekMultiTool
     public partial class MainWindow : Window
     {
         bool disableQuit = false;
+        RootObject rootObject = null;
         public MainWindow()
         {
             InitializeComponent();
@@ -79,7 +80,10 @@ namespace BiltekMultiTool
             EnableUI(false);
             try
             {
+
                 Log("Program kurulumları başlatılıyor...");
+                if(rootObject == null)
+                    rootObject = await Utils.GetMetaFile();
                 await ProgramlariIndir(ProgramType.STANDART);
             }
             catch (Exception ex)
@@ -115,6 +119,19 @@ namespace BiltekMultiTool
             });
             EnableUI(true);
         }
+        private async void BtnGerekliProgramlarAyar_Click(object sender, RoutedEventArgs e)
+        {
+            EnableUI(false);
+            if(rootObject == null)
+                rootObject = await Utils.GetMetaFile();
+            IndirelecekProgramlariSec indirelecekProgramlariSec = new IndirelecekProgramlariSec(rootObject, (rootObject) =>
+            {
+                this.rootObject = rootObject;
+                Log("Kurulacak programlar güncellendi.");
+            });
+            indirelecekProgramlariSec.ShowDialog();
+            EnableUI(true);
+        }
         private enum ProgramType
         {
             ALL,
@@ -123,22 +140,22 @@ namespace BiltekMultiTool
         }
         private async Task ProgramlariIndir(ProgramType programType)
         {
-
-            RootObject rootObject = await Utils.GetMetaFile();
             if (rootObject != null)
             {
                 if(programType == ProgramType.ALL || programType == ProgramType.STANDART)
                 {
                     foreach (var item in rootObject.Standart.Downloads.Items)
                     {
-                        await IndirveKur(item);
+                        if(item.Download)
+                            await IndirveKur(item);
                     }
                 }
                 if (programType == ProgramType.ALL || programType == ProgramType.TEST)
                 {
                     foreach (var item in rootObject.Test.Downloads.Items)
                     {
-                        await IndirveKur(item);
+                        if (item.Download)
+                            await IndirveKur(item);
                     }
                 }
                 Log("Kurulumlar tamamlandı.");
@@ -469,6 +486,7 @@ try {
             disableQuit = !enabled;
             BtnWindowsActivation.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled
+                = BtnGerekliProgramlarAyar.IsEnabled
                 = BtnTestProgramlari.IsEnabled
                 = BtnYaziciDuzeltme.IsEnabled
                 = BtnKonukErisimi.IsEnabled

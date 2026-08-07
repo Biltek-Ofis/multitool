@@ -57,16 +57,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Setter Property="ContentTemplate">
-            <Setter.Value>
-                <DataTemplate>
-                    <TextBlock Text="{Binding}"
-                       TextWrapping="Wrap"
-                       TextAlignment="Center"
-                       HorizontalAlignment="Center"/>
-                </DataTemplate>
-            </Setter.Value>
-        </Setter>
     </Style>
 
     <!-- Mavi: yeniden başlatma gerektirmeyen işlemler için -->

@@ -47,5 +47,8 @@ namespace BiltekMultiTool
         [XmlElement("InstalledLocation")]
         public string InstalledLocationRaw { get; set; }
         public bool RunAfterInstall { get; set; }
+        [XmlIgnore]
+        public bool Download { get; set; } = true;
+        public string Name { get; set; }
     }
 }
