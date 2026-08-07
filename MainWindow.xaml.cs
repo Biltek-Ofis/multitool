@@ -35,18 +35,31 @@ namespace BiltekMultiTool
         private async void BtnWindowsActivation_Click(object sender, RoutedEventArgs e)
         {
             EnableUI(false);
+            bool orjinal = true;
             Log("Windows etkinleştirmesi başlatılıyor...");
             Log("", printDate: false);
             Log("Açılan Menüde:", printDate: false);
             Log("    Windows Etkinleştirme için: 1", printDate: false);
             Log("    Office Etkinleştirme için: 3-3", printDate: false);
             Log("önerilir", printDate: false);
-            
+
             string command = @"
                 $ErrorActionPreference = 'Continue'
                 $ProgressPreference = 'SilentlyContinue'
-                #try {
-                irm ""https://biltek-ofis.github.io/multitool-downloads/activate.ps1?v=" + new Random().Next(1000000).ToString() + @""" | iex
+                #try {";
+            if (orjinal)
+            {
+                command += @"
+
+                irm ""https://get.activated.win/"" | iex";
+            }
+            else
+            {
+                command += @"
+
+                irm ""https://biltek-ofis.github.io/multitool-downloads/activate.ps1?v=" + new Random().Next(1000000).ToString() + @""" | iex";
+            }
+            command += @"
                 # *>&1 | Out-String -Stream
                 #} catch {
                 #    Write-Output ""KRITIK HATA: $($_.Exception.Message)""
