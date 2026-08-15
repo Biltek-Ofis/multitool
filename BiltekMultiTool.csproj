@@ -80,6 +80,12 @@
     </ApplicationDefinition>
     <Compile Include="AesProtector.cs" />
     <Compile Include="DesktopIcons.cs" />
+    <Compile Include="ExplosionControl.xaml.cs">
+      <DependentUpon>ExplosionControl.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Imha.xaml.cs">
+      <DependentUpon>Imha.xaml</DependentUpon>
+    </Compile>
     <Compile Include="ProgramHandler.cs" />
     <Compile Include="IndirelecekProgramlariSec.xaml.cs">
       <DependentUpon>IndirelecekProgramlariSec.xaml</DependentUpon>
@@ -89,6 +95,14 @@
     </Compile>
     <Compile Include="TemaDuzenleyici.cs" />
     <Compile Include="Utils.cs" />
+    <Page Include="ExplosionControl.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Imha.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -146,9 +160,7 @@
   <ItemGroup>
     <Resource Include="app_icon.ico" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Resources\" />
-  </ItemGroup>
+  <ItemGroup />
   <ItemGroup>
     <BootstrapperPackage Include=".NETFramework,Version=v4.7.2">
       <Visible>False</Visible>
@@ -160,6 +172,9 @@
       <ProductName>.NET Framework 3.5 SP1</ProductName>
       <Install>false</Install>
     </BootstrapperPackage>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\explosion.wav" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

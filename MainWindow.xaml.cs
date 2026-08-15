@@ -504,7 +504,7 @@ try {
             EnableUI(false);
             MessageBoxResult messageBoxResult = MessageBox.Show("Programı imha etmek istediğinize emin misiniz?", "İmha Et", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (messageBoxResult == MessageBoxResult.Yes)
-                ProgramHandler.DestroyItself();
+                ProgramHandler.DestroyItself(this);
             EnableUI(true);
         }
 

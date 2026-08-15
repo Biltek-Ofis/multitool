@@ -77,7 +77,7 @@ namespace BiltekMultiTool
                     int rem = wrongPWMax - wrongPWCount;
                     MessageBox.Show("Şifre yanlış!", "Şifre Hatalı", MessageBoxButton.OK, MessageBoxImage.Warning);
                     if(rem == 0)
-                        ProgramHandler.DestroyItself();
+                        ProgramHandler.DestroyItself(this);
                 }
             }
             else
