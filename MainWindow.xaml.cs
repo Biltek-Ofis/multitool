@@ -101,7 +101,7 @@ namespace BiltekMultiTool
             }
             catch (Exception ex)
             {
-                Log("Test Programları Düzgün Bir Şekilde Kurulamadı");
+                Log("Programlar Düzgün Bir Şekilde Kurulamadı");
                 Log(ex.Message);
             }
 
@@ -132,6 +132,24 @@ namespace BiltekMultiTool
             });
             EnableUI(true);
         }
+        private async void BtnRemoteDesktop_Click(object sender, RoutedEventArgs e)
+        {
+            EnableUI(false);
+            try
+            {
+
+                Log("Uzak Bağlantı Programları kurulumu başlatılıyor...");
+                if (rootObject == null)
+                    rootObject = await Utils.GetMetaFile();
+                await ProgramlariIndir(ProgramType.REMOTEDESKTOP);
+            }
+            catch (Exception ex)
+            {
+                Log("Programlar Düzgün Bir Şekilde Kurulamadı");
+                Log(ex.Message);
+            }
+            EnableUI(true);
+        }
         private async void BtnGerekliProgramlarAyar_Click(object sender, RoutedEventArgs e)
         {
             EnableUI(false);
@@ -149,6 +167,7 @@ namespace BiltekMultiTool
         {
             ALL,
             STANDART,
+            REMOTEDESKTOP,
             TEST,
         }
         private async Task ProgramlariIndir(ProgramType programType)
@@ -160,6 +179,14 @@ namespace BiltekMultiTool
                     foreach (var item in rootObject.Standart.Downloads.Items)
                     {
                         if(item.Download)
+                            await IndirveKur(item);
+                    }
+                }
+                if (programType == ProgramType.ALL || programType == ProgramType.REMOTEDESKTOP)
+                {
+                    foreach (var item in rootObject.RemoteDesktop.Downloads.Items)
+                    {
+                        if (item.Download)
                             await IndirveKur(item);
                     }
                 }
@@ -500,6 +527,7 @@ try {
             BtnWindowsActivation.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled
                 = BtnGerekliProgramlarAyar.IsEnabled
+                = BtnRemoteDesktop.IsEnabled
                 = BtnTestProgramlari.IsEnabled
                 = BtnYaziciDuzeltme.IsEnabled
                 = BtnKonukErisimi.IsEnabled

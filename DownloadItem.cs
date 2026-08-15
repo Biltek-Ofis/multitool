@@ -12,6 +12,9 @@ namespace BiltekMultiTool
         [XmlElement("Standart")]
         public Programs Standart { get; set; }
 
+        [XmlElement("RemoteDesktop")]
+        public Programs RemoteDesktop { get; set; }
+
         [XmlElement("Test")]
         public Programs Test { get; set; }
     }

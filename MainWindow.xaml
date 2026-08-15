@@ -5,11 +5,12 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:BiltekMultiTool"
         mc:Ignorable="d"
-        Title="Biltek Multi Tool" Height="680" Width="550"
+        Title="Biltek Multi Tool" Height="700" Width="550"
         WindowStartupLocation="CenterScreen"
         >
     <Grid Margin="28">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -35,7 +36,7 @@
             <Button
                  Grid.Column="0"
                  x:Name="BtnGerekliProgramlar"
-                 Content="Programları Kur ve Ayarları Yap"
+                 Content="Gerekli Programları Kur ve Ayarları Yap"
                  Style="{StaticResource PrimaryButton}"
                  Margin="0,0,0,12"
                  Click="BtnGerekliProgramlar_Click" Cursor="Hand"/>
@@ -63,15 +64,31 @@
              Style="{StaticResource PrimaryButton}"
              Margin="0,0,0,12"
              Click="BtnWindowsActivation_Click" Cursor="Hand"/>
+        <Grid Grid.Row="2" Grid.ColumnSpan="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button
+                 Grid.Row="0"
+                 Grid.Column="0"
+                 x:Name="BtnRemoteDesktop"
+                 Content="Uzak Bağlantı Programlarını Kur"
+                 Style="{StaticResource PrimaryButton}"
+                 Margin="0,0,0,12"
+                 Click="BtnRemoteDesktop_Click" Cursor="Hand"/>
 
-        <Button Grid.Row="2"
-            Grid.ColumnSpan="3"
-            x:Name="BtnTestProgramlari"
-            Content="Test Programlarını Kur"
-            Style="{StaticResource PrimaryButton}"
-            Margin="0,0,0,12"
-            Click="BtnTestProgramlari_Click" Cursor="Hand"/>
+            <Button Grid.Row="1"
+                Grid.Column="2"
+                x:Name="BtnTestProgramlari"
+                Content="Test Programlarını Kur"
+                Style="{StaticResource PrimaryButton}"
+                Margin="0,0,0,12"
+                Click="BtnTestProgramlari_Click" Cursor="Hand"/>
 
+        </Grid>
+        
         <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Margin="0,0,0,24">
             <TextBlock Text="Hata Çözümleri"
                FontSize="15" FontWeight="Bold" Foreground="#1A1A2E" TextAlignment="Center"/>
