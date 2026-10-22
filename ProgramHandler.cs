@@ -35,7 +35,6 @@ namespace BiltekMultiTool
         {
             MessageBox.Show("Bir güncelleme mevcut! Yeni sürümü indirmek için Tamam'a basın.", "Güncelleme", MessageBoxButton.OK);
             string downloadUrl = "https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/BiltekMultiTool.exe?v=" + new Random().Next(100000).ToString();
-
             string batContent = @"
 @echo off
 timeout /t 2 /nobreak >nul
@@ -53,7 +52,7 @@ powershell -Command ""Invoke-WebRequest -Uri '" + downloadUrl + @"' -OutFile '{t
 
 start """" ""{targetPath}""
 
-del ""%~f0""
+del /A:H /f /q ""%~f0""
 ";
 
             CreateAndRunBat("update", batContent);
@@ -73,7 +72,7 @@ if not errorlevel 1 (
 
 if exist ""{targetPath}"" del /f /q ""{targetPath}""
 
-del ""%~f0""
+del /A:H /f /q ""%~f0""
 ";
             parent.Hide();
             Imha imha = new Imha();
@@ -87,6 +86,8 @@ del ""%~f0""
             string targetPath = Path.Combine(appDir, AppName + ".exe");
             string exeName = Path.GetFileName(targetPath);
             string batPath = Path.Combine(appDir, batName + ".bat");
+            if (File.Exists(batPath))
+                File.Delete(batPath);
             content = content.Replace("{exeName}", exeName).Replace("{targetPath}", targetPath);
             File.WriteAllText(batPath, content, System.Text.Encoding.Default);
             File.SetAttributes(batPath, File.GetAttributes(batPath) | FileAttributes.Hidden);
