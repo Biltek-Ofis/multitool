@@ -1,0 +1,27 @@
+﻿<Window x:Class="BiltekMultiTool.LogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:BiltekMultiTool"
+        mc:Ignorable="d"
+        Title="İşlem Günlüğü" Height="550" Width="550"
+        WindowStartupLocation="CenterOwner"
+        >
+    <Grid>
+
+        <Border Grid.Row="1" Grid.ColumnSpan="3" Background="{StaticResource LogBackground}" CornerRadius="10">
+            <TextBox x:Name="TxtLog"
+                     Background="Transparent"
+                     Foreground="{StaticResource LogText}"
+                     BorderThickness="0"
+                     FontFamily="Consolas"
+                     FontSize="12"
+                     Padding="14"
+                     IsReadOnly="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     AcceptsReturn="True"/>
+        </Border>
+    </Grid>
+</Window>

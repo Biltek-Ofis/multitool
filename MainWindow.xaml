@@ -88,7 +88,7 @@
                 Click="BtnTestProgramlari_Click" Cursor="Hand"/>
 
         </Grid>
-        
+
         <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Margin="0,0,0,24">
             <TextBlock Text="Hata Çözümleri"
                FontSize="15" FontWeight="Bold" Foreground="#1A1A2E" TextAlignment="Center"/>
@@ -112,13 +112,36 @@
 
         <Button Grid.Row="5"
             Grid.Column="0"
-            Grid.ColumnSpan="3"
             x:Name="BtnEksikOzellikler"
             Content="Windows Eksik Özellikleri Yükle"
             Style="{StaticResource PrimaryButton}"
             Margin="0,0,0,12"
             Click="BtnEksikOzellikler_Click" Cursor="Hand"/>
 
+        <Grid
+            Grid.Row="5"
+            Grid.Column="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button
+                Grid.Column="0"
+                x:Name="BtnDiskBolumu"
+                Content="SQL Disk Bölümü Ayarla"
+                Style="{StaticResource PrimaryButton}"
+                Margin="0,0,0,12"
+                Click="BtnDiskBolumu_Click" Cursor="Hand"/>
+            <Button
+                 Grid.Column="2"
+                 x:Name="BtnDiskBolumuKontrol"
+                 Style="{StaticResource PrimaryButton}"
+                 Width="70"
+                 Margin="0,0,0,12"
+                 Content="Kontrol Et"
+                 Click="BtnDiskBolumuKontrol_Click"  Cursor="Hand"/>
+        </Grid>
         <Button Grid.Row="6"
             Grid.Column="0"
             x:Name="BtnWin11EskiSagTik"

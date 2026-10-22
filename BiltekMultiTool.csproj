@@ -86,6 +86,9 @@
     <Compile Include="Imha.xaml.cs">
       <DependentUpon>Imha.xaml</DependentUpon>
     </Compile>
+    <Compile Include="LogWindow.xaml.cs">
+      <DependentUpon>LogWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="ProgramHandler.cs" />
     <Compile Include="IndirelecekProgramlariSec.xaml.cs">
       <DependentUpon>IndirelecekProgramlariSec.xaml</DependentUpon>
@@ -102,6 +105,10 @@
     <Page Include="Imha.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="LogWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
     </Page>
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>

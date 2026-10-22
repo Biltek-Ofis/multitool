@@ -461,6 +461,60 @@ try {
                 Log("Eksik özellikler yüklenemedi.");
             EnableUI(true);
         }
+
+        private async void BtnDiskBolumu_Click(object sender, RoutedEventArgs e)
+        {
+            EnableUI(false);
+            Log("SQL disk bölümlemesi düzenleme başlatılıyor...");
+            string command = @"
+                $path = ""HKLM:\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device""
+
+                if (-not (Test-Path -LiteralPath $path)) {
+                    New-Item -Path $path -Force | Out-Null
+                }
+
+                New-ItemProperty -LiteralPath $path -Name ""ForcedPhysicalSectorSizeInBytes"" -PropertyType MultiString -Value @(""* 4095"") -Force | Out-Null
+            ";
+            var (success, _) = await Utils.RunPowershell(
+                command,
+                line => {
+                    Dispatcher.Invoke(() =>
+                    {
+                        Log(line);
+                    });
+                }
+            );
+            if (success)
+            {
+                Log("SQL disk bölümlemesi düzenlendi.");
+                AskForRestart();
+            }
+            else
+                Log("SQL disk bölümlemesi düzenleme başarısız.");
+            EnableUI(true);
+        }
+
+        private async void BtnDiskBolumuKontrol_Click(object sender, RoutedEventArgs e)
+        {
+            EnableUI(false);
+            string command = @"fsutil fsinfo sectorinfo C:";
+            ClearLogWindow();
+            var (success, _) = await Utils.RunPowershell(
+                command,
+                line =>
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        LogWindow(line);
+                    });
+                }
+            );
+            if (success)
+                ShowLogWindow();
+            else
+                Log("Disk bölümlemesi kontrolü başarısız.");
+            EnableUI(true);
+        }
         private void BtnWin11EskiSagTik_Click(object sender, RoutedEventArgs e)
         {
             EnableUI(false);
@@ -507,18 +561,48 @@ try {
                 ProgramHandler.DestroyItself(this);
             EnableUI(true);
         }
-
+        private string GetLogMessage(string message, bool printDate = true)
+        {
+            string msg = "";
+            if (printDate)
+                msg += $"[{DateTime.Now:HH:mm:ss}] ";
+            msg += $"{message}\n";
+            return msg;
+        }
         private void Log(string message, bool printDate = true)
         {
             Dispatcher.Invoke(() =>
             {
-                string msg = "";
-                if (printDate)
-                    msg += $"[{DateTime.Now:HH:mm:ss}] ";
-                msg += $"{message}\n";
+                string msg = GetLogMessage(message, printDate);
                 TxtLog.AppendText(msg);
                 TxtLog.ScrollToEnd();
                 Console.WriteLine(msg);
+            });
+        }
+        private string logWindowContent = "";
+        private void LogWindow(string message, bool printDate = true)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                string msg = GetLogMessage(message, printDate);
+                logWindowContent += msg;
+                Console.WriteLine(msg);
+            });
+        }
+        private void ShowLogWindow()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                LogWindow logWindow = new LogWindow(logWindowContent);
+                logWindow.Owner = this;
+                logWindow.ShowDialog();
+            });
+        }
+        public void ClearLogWindow()
+        {
+            Dispatcher.Invoke(() =>
+            {
+                logWindowContent = "";
             });
         }
         private void EnableUI(bool enabled)
@@ -534,6 +618,8 @@ try {
                 = BtnWin11EskiSagTik.IsEnabled
                 = BtnWin11YeniSagTik.IsEnabled
                 = BtnEksikOzellikler.IsEnabled 
+                = BtnDiskBolumu.IsEnabled
+                = BtnDiskBolumuKontrol.IsEnabled
                 = BtnImha.IsEnabled = enabled;
         }
         private void AskForRestart()
@@ -588,5 +674,6 @@ try {
             }
             base.OnClosing(e);
         }
+
     }
 }
