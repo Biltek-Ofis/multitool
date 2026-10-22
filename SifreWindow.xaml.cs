@@ -10,7 +10,7 @@ namespace BiltekMultiTool
     public partial class SifreWindow : Window
     {
         private bool _isSyncing = false;
-        private string pw = "LXxr4p6KSXcSTTM7BF8v/OYPzS7rkWBpIk16v+4dSNg=";
+        private string pw = "Y/4a8LR2HtfZwFecaZBNPSMPZwOX11UL+0CvbvQa1AA=";
         private int wrongPWCount = 0;
         private int wrongPWMax = 3;
         public SifreWindow()
