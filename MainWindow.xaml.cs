@@ -40,8 +40,8 @@ namespace Biltek.MultiTool
             Log("", printDate: false);
             Log("Açılan Menüde:", printDate: false);
             Log("    Windows Etkinleştirme için: 1", printDate: false);
-            Log("    Office Etkinleştirme için: 3-3", printDate: false);
-            Log("önerilir", printDate: false);
+            Log("    Office Etkinleştirme için yeşil renkli(varsa) seçenekleri seçebilirsiniz.", printDate: false);
+            Log("    Yeşil renkli bir seçenek yoksa, 1 dışındaki seçenekleri deneyin.", printDate: false);
 
             string command = @"
                 $ErrorActionPreference = 'Continue'
