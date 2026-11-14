@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Biltek.MultiTool"
         mc:Ignorable="d"
-        Title="Ekran Kartı Driverlarını İndir" Height="300" Width="600"
+        Title="Ekran Kartı Driverlarını İndir" Height="400" Width="600"
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <Style x:Key="TileButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
@@ -58,14 +58,14 @@
                     Height="30"
                     Padding="10,10"
                     Click="BtnAMD_Click"  Cursor="Hand"/>
-                <Button
+                <!--<Button
                     x:Name="BtnIntel"
                     Content="Intel Driverlarını İndir"
                     Style="{StaticResource PrimaryButton}"
                     Margin="0,0,0,12"
                     Height="30"
                     Padding="10,10"
-                    Click="BtnIntel_Click" Cursor="Hand"/>
+                    Click="BtnIntel_Click" Cursor="Hand"/>-->
             </StackPanel>
         </Border>
 
