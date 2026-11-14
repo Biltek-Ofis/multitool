@@ -56,7 +56,7 @@
                         <ColumnDefinition Width="46"/>
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" x:Name="BtnGerekliProgramlar"
-                        Content="Gerekli Programları Kur ve Ayarları Yap"
+                        Content="Gerekli Programlar &amp; Ayarlar"
                         Style="{StaticResource TileButton}"
                         Click="BtnGerekliProgramlar_Click"/>
                     <Button Grid.Column="2" x:Name="BtnGerekliProgramlarAyar"

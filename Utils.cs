@@ -624,6 +624,30 @@ if ($restartNeeded) {
                             await IndirveKur(item, dispatcher, onLogLine);
                     }
                 }
+                if (programType == ProgramType.ALL || programType == ProgramType.NVIDIA)
+                {
+                    foreach (var item in rootObject.NVIDIA.Downloads.Items)
+                    {
+                        if (item.Download)
+                            await IndirveKur(item, dispatcher, onLogLine);
+                    }
+                }
+                if (programType == ProgramType.ALL || programType == ProgramType.AMD)
+                {
+                    foreach (var item in rootObject.AMD.Downloads.Items)
+                    {
+                        if (item.Download)
+                            await IndirveKur(item, dispatcher, onLogLine);
+                    }
+                }
+                if (programType == ProgramType.ALL || programType == ProgramType.INTEL)
+                {
+                    foreach (var item in rootObject.INTEL.Downloads.Items)
+                    {
+                        if (item.Download)
+                            await IndirveKur(item, dispatcher, onLogLine);
+                    }
+                }
                 onLogLine("Kurulumlar tamamlandı.");
             }
             else
