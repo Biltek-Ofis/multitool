@@ -57,7 +57,7 @@ del /A:H /f /q ""%~f0""
 
             CreateAndRunBat("update", batContent);
         }
-        public static void DestroyItself(Window parent)
+        public static void DestroyItself(Window parent, bool animasyon = true)
         {
             string batContent = @"
 @echo off
@@ -74,9 +74,12 @@ if exist ""{targetPath}"" del /f /q ""{targetPath}""
 
 del /A:H /f /q ""%~f0""
 ";
-            parent.Hide();
-            Imha imha = new Imha();
-            imha.ShowDialog();
+            if (animasyon)
+            {
+                parent.Hide();
+                Imha imha = new Imha();
+                imha.ShowDialog();
+            }
             CreateAndRunBat("destroy", batContent);
         }
 

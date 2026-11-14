@@ -464,13 +464,21 @@ try {
         }
         private void BtnImha_Click(object sender, RoutedEventArgs e)
         {
+            ImhaEt(sender, true);
+        }
+        private void BtnImha2_Click(object sender, RoutedEventArgs e)
+        {
+            ImhaEt(sender, false);
+        }
+
+        private void ImhaEt(object sender, bool animasyon = true)
+        {
             EnableUI(false, sender);
             MessageBoxResult messageBoxResult = MessageBox.Show("Programı imha etmek istediğinize emin misiniz?", "İmha Et", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (messageBoxResult == MessageBoxResult.Yes)
-                ProgramHandler.DestroyItself(this);
+                ProgramHandler.DestroyItself(this, animasyon);
             EnableUI(true, sender);
         }
-        
         private void Log(string message, bool printDate = true)
         {
             Dispatcher.Invoke(() =>

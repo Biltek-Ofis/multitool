@@ -117,6 +117,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Text="İŞLEM GÜNLÜĞÜ" Style="{StaticResource SectionTitle}"/>
@@ -137,6 +138,11 @@
                     Style="{StaticResource DangerButton}"
                     Height="42" Margin="0,14,0,0" Cursor="Hand"
                     Click="BtnImha_Click"/>
+
+                <Button Grid.Row="3" x:Name="BtnImha2" Content="Programı İmha Et (Efektsiz)"
+                    Style="{StaticResource DangerButton}"
+                    Height="42" Margin="0,14,0,0" Cursor="Hand"
+                    Click="BtnImha2_Click"/>
             </Grid>
         </Border>
     </Grid>
