@@ -275,6 +275,11 @@ namespace Biltek.MultiTool
             }
             EnableUI(true);
         }
+        private void BtnKlavyeMouseTest_Click(object sender, RoutedEventArgs e)
+        {
+            KlavyeMouseTest.MainWindow klavyeMouseTestWindow = new KlavyeMouseTest.MainWindow();
+            klavyeMouseTestWindow.Show();
+        }
 
         List<(string key, int value)> lanmanList = new List<(string key, int value)>
         {
@@ -674,6 +679,5 @@ try {
             }
             base.OnClosing(e);
         }
-
     }
 }
