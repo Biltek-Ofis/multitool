@@ -1,7 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     /// <summary>
     /// Interaction logic for Sifre.xaml

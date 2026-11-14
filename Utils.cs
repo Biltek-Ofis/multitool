@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     public class Utils
     {

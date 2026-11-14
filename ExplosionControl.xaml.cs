@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     /// <summary>
     /// Interaction logic for ExplosionControl.xaml

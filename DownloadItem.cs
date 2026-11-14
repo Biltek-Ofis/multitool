@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Xml.Serialization;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     [XmlRoot("Root")]
     public class RootObject

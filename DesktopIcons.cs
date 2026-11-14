@@ -2,7 +2,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     public class DesktopIcons
     {

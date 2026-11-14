@@ -1,6 +1,6 @@
 ﻿using System.Windows;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     /// <summary>
     /// App.xaml etkileşim mantığı

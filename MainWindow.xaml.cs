@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     /// <summary>
     /// MainWindow.xaml etkileşim mantığı

@@ -1,11 +1,8 @@
 ﻿using System;
-using System.IO;
 using System.Media;
-using System.Reflection;
 using System.Windows;
-using System.Windows.Media;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     /// <summary>
     /// Interaction logic for Imha.xaml

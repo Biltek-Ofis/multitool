@@ -1,10 +1,9 @@
 ﻿using Microsoft.Win32;
 using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     public class TemaDuzenleyici
     {

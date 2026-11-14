@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 
-namespace BiltekMultiTool
+namespace Biltek.MultiTool
 {
     public static class ProgramHandler
     {
