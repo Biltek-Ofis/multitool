@@ -5,12 +5,21 @@ using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using System.Xml.Serialization;
 
 namespace Biltek.MultiTool
 {
     public class Utils
     {
+        public static string GetLogMessage(string message, bool printDate = true)
+        {
+            string msg = "";
+            if (printDate)
+                msg += $"[{DateTime.Now:HH:mm:ss}] ";
+            msg += $"{message}\n";
+            return msg;
+        }
         public static bool SetRegValue(RegistryHive registry, string path, string key, object value, RegistryValueKind kind = RegistryValueKind.DWord)
         {
             try
@@ -564,6 +573,117 @@ if ($restartNeeded) {
                 ayarlarCmdStart + ayarlarCmd4 + ayarlarCmdEnd,
                 onLogLine
             );
+        }
+
+        private static string NameRaw(string name)
+        {
+            string nameRaw = name;
+            if (nameRaw.EndsWith("_x64"))
+                nameRaw = nameRaw.Remove(nameRaw.Length - 4);
+
+            if (nameRaw.EndsWith("_x32"))
+                nameRaw = nameRaw.Remove(nameRaw.Length - 4);
+            return nameRaw;
+        }
+        public enum ProgramType
+        {
+            ALL,
+            STANDART,
+            REMOTEDESKTOP,
+            TEST,
+            NVIDIA,
+            AMD,
+            INTEL,
+        }
+        public delegate void LogDelegate(string message, bool printDate = true);
+        public static async Task ProgramlariIndir(RootObject rootObject, ProgramType programType, Dispatcher dispatcher, LogDelegate onLogLine)
+        {
+            if (rootObject != null)
+            {
+                if (programType == ProgramType.ALL || programType == ProgramType.STANDART)
+                {
+                    foreach (var item in rootObject.Standart.Downloads.Items)
+                    {
+                        if (item.Download)
+                            await IndirveKur(item, dispatcher, onLogLine);
+                    }
+                }
+                if (programType == ProgramType.ALL || programType == ProgramType.REMOTEDESKTOP)
+                {
+                    foreach (var item in rootObject.RemoteDesktop.Downloads.Items)
+                    {
+                        if (item.Download)
+                            await IndirveKur(item, dispatcher, onLogLine);
+                    }
+                }
+                if (programType == ProgramType.ALL || programType == ProgramType.TEST)
+                {
+                    foreach (var item in rootObject.Test.Downloads.Items)
+                    {
+                        if (item.Download)
+                            await IndirveKur(item, dispatcher, onLogLine);
+                    }
+                }
+                onLogLine("Kurulumlar tamamlandı.");
+            }
+            else
+                onLogLine("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
+        }
+
+        public static async Task IndirveKur(DownloadItem item, Dispatcher dispatcher, LogDelegate onLogLine)
+        {
+            int id = new Random().Next(1000);
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), ProgramHandler.AppName + "-" + id.ToString());
+            if (!Directory.Exists(path))
+                Directory.CreateDirectory(path);
+            string downloadUrl = item.DownloadUrl.Replace("%b", Bit);
+            Console.WriteLine(downloadUrl);
+            string name = Path.GetFileNameWithoutExtension(downloadUrl);
+            string nameRaw = NameRaw(name);
+            string downloadPath = "";
+            if (item.Type == "run")
+                downloadPath = Path.Combine(path, name + ".exe");
+            else if (item.Type == "desktop")
+                downloadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".exe");
+            if (downloadPath.Length == 0)
+                return;
+            onLogLine(nameRaw + " indirmesi başlıyor...");
+            string downloadUrlNoCache = downloadUrl + "?v=" + id;
+            await DownloadFile(
+                downloadUrl, downloadPath,
+                (line) =>
+                {
+                    dispatcher.Invoke(() =>
+                    {
+                        onLogLine(line);
+                    });
+                }
+            );
+            if (item.Type == "desktop")
+                onLogLine(nameRaw + " masaüstüne indirildi.");
+            else
+                onLogLine(nameRaw + " kurulumu çalıştırılıyor...");
+            if (item.Type != "desktop")
+            {
+                if (item.RunAfterInstall)
+                {
+                    var (success, output) = await RunAppShell(downloadPath, item.Arguments,
+                        line => {
+                            dispatcher.Invoke(() =>
+                            {
+                                onLogLine(line);
+                            });
+                        }
+                    );
+                    if (success)
+                    {
+                        onLogLine(nameRaw + " programı çalıştırılıyor.");
+                        RunApp(item.InstalledLocation);
+                    }
+                }
+                else
+                    RunApp(downloadPath, item.Arguments);
+            }
         }
     }
 }

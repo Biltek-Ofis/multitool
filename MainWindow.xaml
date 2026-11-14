@@ -5,12 +5,11 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Biltek.MultiTool"
         mc:Ignorable="d"
-        Title="Biltek MultiTool" Height="200" Width="1060"
-        MinHeight="420" MinWidth="940"
+        Title="Biltek MultiTool" Height="500" Width="1060"
+        MinHeight="500" MinWidth="940"
         Background="#F3F4F6"
         FontFamily="Segoe UI"
-        WindowStartupLocation="CenterScreen"
-        >
+        WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <Style x:Key="TileButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
             <Setter Property="Height" Value="42"/>

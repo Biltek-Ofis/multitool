@@ -17,6 +17,15 @@ namespace Biltek.MultiTool
 
         [XmlElement("Test")]
         public Programs Test { get; set; }
+
+        [XmlElement("NVIDIA")]
+        public Programs NVIDIA { get; set; }
+
+        [XmlElement("AMD")]
+        public Programs AMD { get; set; }
+
+        [XmlElement("INTEL")]
+        public Programs INTEL { get; set; }
     }
 
     public class Programs

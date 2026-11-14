@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System;
+using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace Biltek.MultiTool
@@ -6,52 +8,115 @@ namespace Biltek.MultiTool
     /// <summary>
     /// Interaction logic for Sifre.xaml
     /// </summary>
-    public partial class IndirelecekProgramlariSec : Window
+    public partial class EkranKartiWindow : Window
     {
-        public delegate void SaveButtonClickedHandler(RootObject rootObject);
+        bool disableQuit = false;
         RootObject rootObject = null;
-        SaveButtonClickedHandler onSave = null;
-        public IndirelecekProgramlariSec(RootObject rootObject, SaveButtonClickedHandler onSave)
+        public EkranKartiWindow()
         {
             InitializeComponent();
-            this.rootObject = rootObject;
-            this.onSave = onSave;
-            Init();
         }
 
-        private void Init()
+        private async void BtnNvidia_Click(object sender, RoutedEventArgs e)
         {
-            for (int i = 0; i < rootObject.Standart.Downloads.Items.Count; i++)
+            EnableUI(false, sender);
+            try
             {
-                int index = i;
-                var item = rootObject.Standart.Downloads.Items[index];
 
-                CheckBox checkBox = new CheckBox();
-                checkBox.Content = item.Name;
-                checkBox.IsChecked = item.Download;
-
-                checkBox.Checked += (s, e) =>
-                {
-                    rootObject.Standart.Downloads.Items[index].Download = true;
-                };
-
-                checkBox.Unchecked += (s, e) =>
-                {
-                    rootObject.Standart.Downloads.Items[index].Download = false;
-                };
-
-                stackPanelPrograms.Children.Add(checkBox);
+                Log("Kurulum başlatılıyor...");
+                if (rootObject == null)
+                    rootObject = await Utils.GetMetaFile();
+                await Utils.ProgramlariIndir(rootObject, Utils.ProgramType.NVIDIA, Dispatcher, Log);
             }
+            catch (Exception ex)
+            {
+                Log("Program Düzgün Bir Şekilde Kurulamadı");
+                Log(ex.Message);
+            }
+            EnableUI(true, sender);
         }
 
-        private void Kaydet_Click(object sender, RoutedEventArgs e)
+        private async void BtnAMD_Click(object sender, RoutedEventArgs e)
         {
-            this.Close();
-            onSave?.Invoke(rootObject);
+            EnableUI(false, sender);
+            try
+            {
+
+                Log("Kurulum başlatılıyor...");
+                if (rootObject == null)
+                    rootObject = await Utils.GetMetaFile();
+                await Utils.ProgramlariIndir(rootObject, Utils.ProgramType.AMD, Dispatcher, Log);
+            }
+            catch (Exception ex)
+            {
+                Log("Program Düzgün Bir Şekilde Kurulamadı");
+                Log(ex.Message);
+            }
+            EnableUI(true, sender);
         }
-        private void Iptal_Click(object sender, RoutedEventArgs e)
+
+        private async void BtnIntel_Click(object sender, RoutedEventArgs e)
         {
+
+            EnableUI(false, sender);
+            try
+            {
+
+                Log("Kurulum başlatılıyor...");
+                if (rootObject == null)
+                    rootObject = await Utils.GetMetaFile();
+                await Utils.ProgramlariIndir(rootObject, Utils.ProgramType.INTEL, Dispatcher, Log);
+            }
+            catch (Exception ex)
+            {
+                Log("Program Düzgün Bir Şekilde Kurulamadı");
+                Log(ex.Message);
+            }
+            EnableUI(true, sender);
+        }
+        private void BtnIptal_Click(object sender, RoutedEventArgs e)
+        {
+            if (disableQuit)
+                return;
             this.Close();
+        }
+        private void Log(string message, bool printDate = true)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                string msg = Utils.GetLogMessage(message, printDate);
+                TxtLog.AppendText(msg);
+                TxtLog.ScrollToEnd();
+                Console.WriteLine(msg);
+            });
+        }
+        private void EnableUI(bool enabled, object sender)
+        {
+            disableQuit = !enabled;
+            /*BtnWindowsActivation.IsEnabled
+                = BtnGerekliProgramlar.IsEnabled
+                = BtnGerekliProgramlarAyar.IsEnabled
+                = BtnRemoteDesktop.IsEnabled
+                = BtnTestProgramlari.IsEnabled
+                = BtnYaziciDuzeltme.IsEnabled
+                = BtnKonukErisimi.IsEnabled
+                = BtnWin11EskiSagTik.IsEnabled
+                = BtnWin11YeniSagTik.IsEnabled
+                = BtnEksikOzellikler.IsEnabled 
+                = BtnDiskBolumu.IsEnabled
+                = BtnDiskBolumuKontrol.IsEnabled
+                =*/
+            if (sender is Button btn)
+                btn.IsEnabled = enabled;
+            BtnIptal.IsEnabled = enabled;
+        }
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            if (disableQuit)
+            {
+                e.Cancel = true;
+            }
+            base.OnClosing(e);
         }
     }
 }

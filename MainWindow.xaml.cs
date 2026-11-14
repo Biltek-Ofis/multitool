@@ -79,26 +79,17 @@ namespace Biltek.MultiTool
             );
             EnableUI(true, sender);
         }
-        private string NameRaw(string name)
-        {
-            string nameRaw = name;
-            if (nameRaw.EndsWith("_x64"))
-                nameRaw = nameRaw.Remove(nameRaw.Length - 4);
-
-            if (nameRaw.EndsWith("_x32"))
-                nameRaw = nameRaw.Remove(nameRaw.Length - 4);
-            return nameRaw;
-        }
         private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
             EnableUI(false, sender);
+
             try
             {
 
                 Log("Program kurulumları başlatılıyor...");
                 if(rootObject == null)
                     rootObject = await Utils.GetMetaFile();
-                await ProgramlariIndir(ProgramType.STANDART);
+                await Utils.ProgramlariIndir(rootObject, Utils.ProgramType.STANDART, Dispatcher, Log);
             }
             catch (Exception ex)
             {
@@ -133,24 +124,7 @@ namespace Biltek.MultiTool
             });
             EnableUI(true, sender);
         }
-        private async void BtnRemoteDesktop_Click(object sender, RoutedEventArgs e)
-        {
-            EnableUI(false, sender);
-            try
-            {
 
-                Log("Uzak Bağlantı Programları kurulumu başlatılıyor...");
-                if (rootObject == null)
-                    rootObject = await Utils.GetMetaFile();
-                await ProgramlariIndir(ProgramType.REMOTEDESKTOP);
-            }
-            catch (Exception ex)
-            {
-                Log("Programlar Düzgün Bir Şekilde Kurulamadı");
-                Log(ex.Message);
-            }
-            EnableUI(true, sender);
-        }
         private async void BtnGerekliProgramlarAyar_Click(object sender, RoutedEventArgs e)
         {
             EnableUI(false, sender);
@@ -164,102 +138,31 @@ namespace Biltek.MultiTool
             indirelecekProgramlariSec.ShowDialog();
             EnableUI(true, sender);
         }
-        private enum ProgramType
+        private async void BtnRemoteDesktop_Click(object sender, RoutedEventArgs e)
         {
-            ALL,
-            STANDART,
-            REMOTEDESKTOP,
-            TEST,
-        }
-        private async Task ProgramlariIndir(ProgramType programType)
-        {
-            if (rootObject != null)
+            EnableUI(false, sender);
+            try
             {
-                if(programType == ProgramType.ALL || programType == ProgramType.STANDART)
-                {
-                    foreach (var item in rootObject.Standart.Downloads.Items)
-                    {
-                        if(item.Download)
-                            await IndirveKur(item);
-                    }
-                }
-                if (programType == ProgramType.ALL || programType == ProgramType.REMOTEDESKTOP)
-                {
-                    foreach (var item in rootObject.RemoteDesktop.Downloads.Items)
-                    {
-                        if (item.Download)
-                            await IndirveKur(item);
-                    }
-                }
-                if (programType == ProgramType.ALL || programType == ProgramType.TEST)
-                {
-                    foreach (var item in rootObject.Test.Downloads.Items)
-                    {
-                        if (item.Download)
-                            await IndirveKur(item);
-                    }
-                }
-                Log("Kurulumlar tamamlandı.");
-            }
-            else
-                Log("Programlar indirilemedi. İnternet bağlantınızı kontrol edin.");
-        }
 
-        private async Task IndirveKur(DownloadItem item)
-        {
-            int id = new Random().Next(1000);
-            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), ProgramHandler.AppName + "-" + id.ToString());
-            if (!Directory.Exists(path))
-                Directory.CreateDirectory(path);
-            string downloadUrl = item.DownloadUrl.Replace("%b", Utils.Bit);
-            Console.WriteLine(downloadUrl);
-            string name = Path.GetFileNameWithoutExtension(downloadUrl);
-            string nameRaw = NameRaw(name);
-            string downloadPath = "";
-            if (item.Type == "run")
-                downloadPath = Path.Combine(path, name + ".exe");
-            else if (item.Type == "desktop")
-                downloadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".exe");
-            if (downloadPath.Length == 0)
-                return;
-            Log(nameRaw + " indirmesi başlıyor...");
-            string downloadUrlNoCache = downloadUrl + "?v=" + id;
-            await Utils.DownloadFile(
-                downloadUrl, downloadPath,
-                (line) =>
-                {
-                    Dispatcher.Invoke(() =>
-                    {
-                        Log(line);
-                    });
-                }
-            );
-            if (item.Type == "desktop")
-                Log(nameRaw + " masaüstüne indirildi.");
-            else
-                Log(nameRaw + " kurulumu çalıştırılıyor...");
-            if (item.Type != "desktop")
-            {
-                if (item.RunAfterInstall)
-                {
-                    var (success, output) = await Utils.RunAppShell(downloadPath, item.Arguments,
-                        line => {
-                            Dispatcher.Invoke(() =>
-                            {
-                                Log(line);
-                            });
-                        }
-                    );
-                    if (success)
-                    {
-                        Log(nameRaw + " programı çalıştırılıyor.");
-                        Utils.RunApp(item.InstalledLocation);
-                    }
-                }
-                else
-                    Utils.RunApp(downloadPath, item.Arguments);
+                Log("Uzak Bağlantı Programları kurulumu başlatılıyor...");
+                if (rootObject == null)
+                    rootObject = await Utils.GetMetaFile();
+                await Utils.ProgramlariIndir(rootObject, Utils.ProgramType.REMOTEDESKTOP, Dispatcher, Log);
             }
+            catch (Exception ex)
+            {
+                Log("Programlar Düzgün Bir Şekilde Kurulamadı");
+                Log(ex.Message);
+            }
+            EnableUI(true, sender);
         }
+        private void BtnEkranKarti_Click(object sender, RoutedEventArgs e)
+        {
+            EkranKartiWindow ekranKartiWindow = new EkranKartiWindow();
+            ekranKartiWindow.Owner = this;
+            ekranKartiWindow.ShowDialog();
+        }
+        
 
         private async void BtnTestProgramlari_Click(object sender, RoutedEventArgs e)
         {
@@ -267,7 +170,7 @@ namespace Biltek.MultiTool
             try
             {
                 Log("Test programları kurulumu başlatılıyor...");
-                await ProgramlariIndir(ProgramType.TEST);
+                await Utils.ProgramlariIndir(rootObject,Utils.ProgramType.TEST, Dispatcher, Log);
             }
             catch (Exception ex)
             {
@@ -567,19 +470,12 @@ try {
                 ProgramHandler.DestroyItself(this);
             EnableUI(true, sender);
         }
-        private string GetLogMessage(string message, bool printDate = true)
-        {
-            string msg = "";
-            if (printDate)
-                msg += $"[{DateTime.Now:HH:mm:ss}] ";
-            msg += $"{message}\n";
-            return msg;
-        }
+        
         private void Log(string message, bool printDate = true)
         {
             Dispatcher.Invoke(() =>
             {
-                string msg = GetLogMessage(message, printDate);
+                string msg = Utils.GetLogMessage(message, printDate);
                 TxtLog.AppendText(msg);
                 TxtLog.ScrollToEnd();
                 Console.WriteLine(msg);
@@ -590,7 +486,7 @@ try {
         {
             Dispatcher.Invoke(() =>
             {
-                string msg = GetLogMessage(message, printDate);
+                string msg = Utils.GetLogMessage(message, printDate);
                 logWindowContent += msg;
                 Console.WriteLine(msg);
             });
@@ -628,7 +524,12 @@ try {
                 = BtnDiskBolumuKontrol.IsEnabled
                 =*/
             if(sender is Button btn)
+            {
                 btn.IsEnabled = enabled;
+                if(btn.Name == "BtnGerekliProgramlar")
+                    BtnGerekliProgramlarAyar.IsEnabled = enabled;
+            }
+            
             BtnImha.IsEnabled = enabled;
         }
         private void AskForRestart()
