@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace Biltek.MultiTool
 {
@@ -34,7 +35,7 @@ namespace Biltek.MultiTool
         }
         private async void BtnWindowsActivation_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             bool orjinal = true;
             Log("Windows etkinleştirmesi başlatılıyor...");
             Log("", printDate: false);
@@ -76,7 +77,7 @@ namespace Biltek.MultiTool
                     });
                 }
             );
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private string NameRaw(string name)
         {
@@ -90,7 +91,7 @@ namespace Biltek.MultiTool
         }
         private async void BtnGerekliProgramlar_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             try
             {
 
@@ -130,11 +131,11 @@ namespace Biltek.MultiTool
                     Log(line);
                 });
             });
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private async void BtnRemoteDesktop_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             try
             {
 
@@ -148,12 +149,12 @@ namespace Biltek.MultiTool
                 Log("Programlar Düzgün Bir Şekilde Kurulamadı");
                 Log(ex.Message);
             }
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private async void BtnGerekliProgramlarAyar_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
-            if(rootObject == null)
+            EnableUI(false, sender);
+            if (rootObject == null)
                 rootObject = await Utils.GetMetaFile();
             IndirelecekProgramlariSec indirelecekProgramlariSec = new IndirelecekProgramlariSec(rootObject, (rootObject) =>
             {
@@ -161,7 +162,7 @@ namespace Biltek.MultiTool
                 Log("Kurulacak programlar güncellendi.");
             });
             indirelecekProgramlariSec.ShowDialog();
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private enum ProgramType
         {
@@ -262,7 +263,7 @@ namespace Biltek.MultiTool
 
         private async void BtnTestProgramlari_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             try
             {
                 Log("Test programları kurulumu başlatılıyor...");
@@ -273,7 +274,7 @@ namespace Biltek.MultiTool
                 Log("Test programları düzgün bir şekilde kurulamadı");
                 Log(ex.Message);
             }
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private void BtnKlavyeMouseTest_Click(object sender, RoutedEventArgs e)
         {
@@ -290,7 +291,7 @@ namespace Biltek.MultiTool
         };
         private async void BtnKonukErisimi_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             Log("Ağ konuk erişimi düzeltme başlatılıyor...");
             try
             { 
@@ -360,11 +361,11 @@ namespace Biltek.MultiTool
                 Log(ex.Message);
             }
 
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private async void BtnYaziciDuzeltme_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             try
             {
                 Log("Yazıcı paylaşımı düzeltme başlatılıyor...");
@@ -411,7 +412,7 @@ try {
                 {
                     Log("Bilgisayarı yeniden başlatmanız gerekiyor!");
                     AskForRestart();
-                    EnableUI(true);
+                    EnableUI(true, sender);
                     return;
                 }
                 Log("Yazıcı paylaşımı düzeltme tamamlandı.");
@@ -442,11 +443,11 @@ try {
                 Log("Yazıcı düzeltme başarısız.");
                 Log($"{ex}");
             }
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private async void BtnEksikOzellikler_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             Log("Eksik özellikler yükleniyor...");
             string command = @"
                 Get-AppXPackage -AllUsers | Where-Object { $_.InstallLocation -like '*SystemApps*' } | ForEach-Object { Add-AppxPackage -DisableDevelopmentMode -Register (Join-Path $_.InstallLocation 'AppXManifest.xml') }
@@ -464,12 +465,12 @@ try {
                 Log("Eksik özellikler yüklendi.");
             else
                 Log("Eksik özellikler yüklenemedi.");
-            EnableUI(true);
+            EnableUI(true, sender);
         }
 
         private async void BtnDiskBolumu_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             Log("SQL disk bölümlemesi düzenleme başlatılıyor...");
             string command = @"
                 $path = ""HKLM:\SYSTEM\CurrentControlSet\Services\stornvme\Parameters\Device""
@@ -496,12 +497,12 @@ try {
             }
             else
                 Log("SQL disk bölümlemesi düzenleme başarısız.");
-            EnableUI(true);
+            EnableUI(true, sender);
         }
 
         private async void BtnDiskBolumuKontrol_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             string command = @"fsutil fsinfo sectorinfo C:";
             ClearLogWindow();
             var (success, _) = await Utils.RunPowershell(
@@ -518,11 +519,11 @@ try {
                 ShowLogWindow();
             else
                 Log("Disk bölümlemesi kontrolü başarısız.");
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private void BtnWin11EskiSagTik_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             Log("Eski sağ tık menüsü etkinleştiriliyor...");
             try
             {
@@ -537,11 +538,11 @@ try {
                 Log(ex.Message);
                 Log("Eski sağ tık menüsü etkinleştirme başarısız.");
             }
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private void BtnWin11YeniSagTik_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             Log("Yeni sağ tık menüsü etkinleştiriliyor...");
             try
             {
@@ -556,15 +557,15 @@ try {
                 Log(ex.Message);
                 Log("Yeni sağ tık menüsü etkinleştirme başarısız.");
             }
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private void BtnImha_Click(object sender, RoutedEventArgs e)
         {
-            EnableUI(false);
+            EnableUI(false, sender);
             MessageBoxResult messageBoxResult = MessageBox.Show("Programı imha etmek istediğinize emin misiniz?", "İmha Et", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (messageBoxResult == MessageBoxResult.Yes)
                 ProgramHandler.DestroyItself(this);
-            EnableUI(true);
+            EnableUI(true, sender);
         }
         private string GetLogMessage(string message, bool printDate = true)
         {
@@ -610,10 +611,10 @@ try {
                 logWindowContent = "";
             });
         }
-        private void EnableUI(bool enabled)
+        private void EnableUI(bool enabled, object sender)
         {
             disableQuit = !enabled;
-            BtnWindowsActivation.IsEnabled
+            /*BtnWindowsActivation.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled
                 = BtnGerekliProgramlarAyar.IsEnabled
                 = BtnRemoteDesktop.IsEnabled
@@ -625,7 +626,10 @@ try {
                 = BtnEksikOzellikler.IsEnabled 
                 = BtnDiskBolumu.IsEnabled
                 = BtnDiskBolumuKontrol.IsEnabled
-                = BtnImha.IsEnabled = enabled;
+                =*/
+            if(sender is Button btn)
+                btn.IsEnabled = enabled;
+            BtnImha.IsEnabled = enabled;
         }
         private void AskForRestart()
         {
