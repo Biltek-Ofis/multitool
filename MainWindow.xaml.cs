@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +18,7 @@ namespace Biltek.MultiTool
     {
         bool disableQuit = false;
         RootObject rootObject = null;
+        List<string> processes = new List<string>();
         public MainWindow()
         {
             InitializeComponent();
@@ -517,6 +517,7 @@ try {
         }
         private void EnableUI(bool enabled, object sender)
         {
+            Control ctrl = sender as Control;
             disableQuit = !enabled;
             /*BtnWindowsActivation.IsEnabled
                 = BtnGerekliProgramlar.IsEnabled
@@ -537,8 +538,22 @@ try {
                 if(btn.Name == "BtnGerekliProgramlar")
                     BtnGerekliProgramlarAyar.IsEnabled = enabled;
             }
-            
-            BtnImha.IsEnabled = enabled;
+            if (enabled)
+                RemoveProcesses(ctrl.Name);
+            else
+                AddProcess(ctrl.Name);
+            BtnImha.IsEnabled = BtnImha2.IsEnabled = processes.Count == 0;
+
+        }
+        private void AddProcess(string processName)
+        {
+            if (!processes.Contains(processName))
+                processes.Add(processName);
+        }
+        private void RemoveProcesses(string processName)
+        {
+            if(processes.Contains(processName))
+                processes.Remove(processName);
         }
         private void AskForRestart()
         {
