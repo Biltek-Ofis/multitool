@@ -1,0 +1,36 @@
+[package]
+name = "biltek-multitool"
+version = "2.0.0"
+edition = "2021"
+description = "Biltek Ofis ve Bilişim Sistemleri Teknik Servis Ekibine Özel Multitool"
+build = "build.rs"
+
+[dependencies]
+fltk = "1.4"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+serde = { version = "1", features = ["derive"] }
+quick-xml = { version = "0.31", features = ["serialize"] }
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+base64 = "0.21"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,10 @@
+pub mod dialogs;
+pub mod gpu;
+pub mod keyboard_test;
+pub mod main_window;
+pub mod password;
+pub mod runner;
+pub mod select_programs;
+pub mod theme;
+pub mod updater;
+pub mod widgets;

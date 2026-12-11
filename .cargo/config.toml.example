@@ -1,0 +1,7 @@
+# İsteğe bağlı: VC++ Redistributable gerektirmemesi için CRT'yi statik bağlar.
+# Kullanmak için dosyayı config.toml olarak yeniden adlandırın.
+# Bağlama hatası (LNK2038 vb.) alırsanız bu dosyayı kullanmayın.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
