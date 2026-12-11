@@ -15,10 +15,12 @@ where
     F: Fn(&super::runner::TaskCtx) + Send + Sync + 'static,
 {
     let runner = runner.clone();
+    let active_button = btn.clone();
     let f = Arc::new(f);
+
     btn.set_callback(move |_| {
         let f = f.clone();
-        runner.spawn(move |ctx| f(ctx));
+        runner.spawn(active_button.clone(), move |ctx| f(ctx));
     });
 }
 
@@ -64,12 +66,7 @@ pub fn run(meta: SharedMeta) {
     win.end();
 
     let runner = Runner::new(log, meta);
-    for b in [
-        &btn_gerekli, &btn_sec, &btn_remote, &btn_gpu, &btn_test, &btn_konuk, &btn_yazici,
-        &btn_eksik, &btn_disk, &btn_disk_kontrol, &btn_eski_menu, &btn_yeni_menu, &btn_imha,
-    ] {
-        runner.add_button(b);
-    }
+    runner.set_destroy_button(&btn_imha);
 
     on_click(&mut btn_gerekli, &runner, |ctx| {
         let log = &ctx.log;
@@ -128,12 +125,28 @@ pub fn run(meta: SharedMeta) {
     on_click(&mut btn_eski_menu, &runner, |ctx| platform::tweaks::classic_context_menu(true, &ctx.log));
     on_click(&mut btn_yeni_menu, &runner, |ctx| platform::tweaks::classic_context_menu(false, &ctx.log));
 
-    btn_imha.set_callback(|_| {
-        if dialogs::confirm("İmha Et", "Programı imha etmek istediğinize emin misiniz?") {
-            platform::destroy();
-            std::process::exit(0);
-        }
-    });
+    {
+        let r = runner.clone();
+        let active_button = btn_imha.clone();
+
+        btn_imha.set_callback(move |_| {
+            if r.is_busy() {
+                return;
+            }
+
+            if dialogs::confirm(
+                "İmha Et",
+                "Programı imha etmek istediğinize emin misiniz?"
+            ) {
+                let button = active_button.clone();
+
+                r.spawn(button, |_| {
+                    platform::destroy();
+                    std::process::exit(0);
+                });
+            }
+        });
+    }
 
     {
         let r = runner.clone();

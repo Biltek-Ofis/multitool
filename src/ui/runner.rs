@@ -43,7 +43,8 @@ impl TaskCtx {
 pub struct Runner {
     tx: Sender<Msg>,
     busy: Rc<Cell<bool>>,
-    buttons: Rc<RefCell<Vec<Button>>>,
+    active_button: Rc<RefCell<Option<Button>>>,
+    destroy_button: Rc<RefCell<Option<Button>>>,
     meta: meta::SharedMeta,
 }
 
@@ -53,7 +54,8 @@ impl Runner {
         let runner = Runner {
             tx,
             busy: Rc::new(Cell::new(false)),
-            buttons: Rc::new(RefCell::new(Vec::new())),
+            active_button: Rc::new(RefCell::new(None)),
+            destroy_button: Rc::new(RefCell::new(None)),
             meta,
         };
         let r = runner.clone();
@@ -70,8 +72,30 @@ impl Runner {
         runner
     }
 
-    pub fn add_button(&self, b: &Button) {
-        self.buttons.borrow_mut().push(b.clone());
+    pub fn set_destroy_button(&self, b: &Button) {
+        *self.destroy_button.borrow_mut() = Some(b.clone());
+    }
+
+    fn set_task_buttons(&self, enabled: bool) {
+        if let Some(b) = self.active_button.borrow_mut().as_mut() {
+            if !b.was_deleted() {
+                if enabled {
+                    b.activate();
+                } else {
+                    b.deactivate();
+                }
+            }
+        }
+
+        if let Some(b) = self.destroy_button.borrow_mut().as_mut() {
+            if !b.was_deleted() {
+                if enabled {
+                    b.activate();
+                } else {
+                    b.deactivate();
+                }
+            }
+        }
     }
 
     pub fn meta(&self) -> meta::SharedMeta {
@@ -95,28 +119,40 @@ impl Runner {
         }
     }
 
-    pub fn spawn<F>(&self, f: F)
+    pub fn spawn<F>(&self, active_button: Button, f: F)
     where
         F: FnOnce(&TaskCtx) + Send + 'static,
     {
         if self.busy.get() {
             return;
         }
+
         self.busy.set(true);
-        self.set_buttons(false);
+
+        *self.active_button.borrow_mut() = Some(active_button);
+
+        self.set_task_buttons(false);
+
         let tx = self.tx.clone();
         let meta = self.meta.clone();
+
         thread::spawn(move || {
             let sink = Mutex::new(tx.clone());
+
             let log = Logger::new(move |s| {
                 let _ = sink.lock().unwrap().send(Msg::Line(s));
             });
+
             let ctx = TaskCtx {
                 log,
                 tx: tx.clone(),
                 meta,
             };
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&ctx)));
+
+            let _ = std::panic::catch_unwind(
+                std::panic::AssertUnwindSafe(|| f(&ctx))
+            );
+
             let _ = tx.send(Msg::Done);
         });
     }
@@ -125,8 +161,9 @@ impl Runner {
         match m {
             Msg::Line(s) => super::widgets::append_log(display, &s),
             Msg::Done => {
+                self.set_task_buttons(true);
+                self.active_button.borrow_mut().take();
                 self.busy.set(false);
-                self.set_buttons(true);
             }
             Msg::Popup(title, text) => dialogs::log_popup(&title, &text),
             Msg::AskRestart => {

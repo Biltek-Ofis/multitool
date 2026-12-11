@@ -13,5 +13,8 @@ pip install -r requirements.txt
 ```
 
 ```
-python build.py
+python build.py --all // Tümünü build et
+python build.py --x64 // 64-Bit build et
+python build.py --x32 // 32-Bit build et
+python build.py --run // Sadece çalıştır
 ```
