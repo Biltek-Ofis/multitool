@@ -19,9 +19,7 @@ pub fn open(meta: SharedMeta) {
     win.end();
 
     let runner = Runner::new(log, meta);
-    runner.add_button(&nvidia);
-    runner.add_button(&amd);
-    runner.add_button(&cancel);
+    runner.set_destroy_button(&cancel);
 
     on_click(&mut nvidia, &runner, |ctx| {
         ctx.log.info("Kurulum başlatılıyor...");
@@ -37,10 +35,17 @@ pub fn open(meta: SharedMeta) {
     });
     {
         let mut w = win.clone();
-        cancel.set_callback(move |_| w.hide());
+        let r = runner.clone();
+
+        cancel.set_callback(move |_| {
+            if !r.is_busy() {
+                w.hide();
+            }
+        });
     }
     {
         let r = runner.clone();
+
         win.set_callback(move |w| {
             if app::event() == Event::Close && !r.is_busy() {
                 w.hide();

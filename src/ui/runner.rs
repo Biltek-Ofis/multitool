@@ -106,19 +106,6 @@ impl Runner {
         self.busy.get()
     }
 
-    fn set_buttons(&self, enabled: bool) {
-        for b in self.buttons.borrow_mut().iter_mut() {
-            if b.was_deleted() {
-                continue;
-            }
-            if enabled {
-                b.activate();
-            } else {
-                b.deactivate();
-            }
-        }
-    }
-
     pub fn spawn<F>(&self, active_button: Button, f: F)
     where
         F: FnOnce(&TaskCtx) + Send + 'static,
