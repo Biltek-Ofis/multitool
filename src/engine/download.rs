@@ -25,7 +25,7 @@ pub fn get_string(url: &str) -> Result<String, String> {
         .map_err(|e| e.to_string())
 }
 
-pub fn download_file(url: &str, dest: &Path, log: &Logger) -> Result<(), String> {
+pub fn download_file(name: &str, url: &str, dest: &Path, log: &Logger) -> Result<(), String> {
     let resp = agent().get(url).call().map_err(|e| e.to_string())?;
     let total: Option<u64> = resp.header("Content-Length").and_then(|v| v.parse().ok());
     let mut reader = resp.into_reader();
@@ -47,7 +47,7 @@ pub fn download_file(url: &str, dest: &Path, log: &Logger) -> Result<(), String>
             if t > 0 {
                 let pct = written * 100 / t;
                 while pct >= next_report && next_report < 100 {
-                    log.info(&format!("  İndiriliyor... %{}", next_report));
+                    log.info(&format!("  {name} İndiriliyor... %{next_report}"));
                     next_report += 25;
                 }
             }

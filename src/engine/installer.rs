@@ -56,7 +56,7 @@ pub fn install_item(item: &DownloadItem, log: &Logger) {
     };
 
     log.info(&format!("{name_raw} indirmesi başlıyor..."));
-    if let Err(e) = download::download_file(&url, &download_path, log) {
+    if let Err(e) = download::download_file(&format!("{name_raw}"), &url, &download_path, log) {
         log.info(&format!("Hata: {e}"));
         return;
     }

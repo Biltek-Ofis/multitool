@@ -18,7 +18,7 @@ pub fn start() {
                     config::UPDATE_EXE_URL,
                     crate::util::random_u32() % 100000
                 );
-                if download::download_file(&url, &dest, &Logger::null()).is_ok() {
+                if download::download_file(&format!(""), &url, &dest, &Logger::null()).is_ok() {
                     let _ = tx.send(dest);
                 }
             }

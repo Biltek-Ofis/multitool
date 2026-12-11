@@ -12,7 +12,7 @@ use std::thread;
 
 pub enum Msg {
     Line(String),
-    Done,
+    Done(u64),
     Popup(String, String),
     AskRestart,
     SelectPrograms,
@@ -42,8 +42,8 @@ impl TaskCtx {
 #[derive(Clone)]
 pub struct Runner {
     tx: Sender<Msg>,
-    busy: Rc<Cell<bool>>,
-    active_button: Rc<RefCell<Option<Button>>>,
+    active_buttons: Rc<RefCell<Vec<(u64, Button)>>>,
+    next_task_id: Rc<Cell<u64>>,
     destroy_button: Rc<RefCell<Option<Button>>>,
     meta: meta::SharedMeta,
 }
@@ -53,8 +53,8 @@ impl Runner {
         let (tx, rx) = mpsc::channel::<Msg>();
         let runner = Runner {
             tx,
-            busy: Rc::new(Cell::new(false)),
-            active_button: Rc::new(RefCell::new(None)),
+            active_buttons: Rc::new(RefCell::new(Vec::new())),
+            next_task_id: Rc::new(Cell::new(0)),
             destroy_button: Rc::new(RefCell::new(None)),
             meta,
         };
@@ -76,49 +76,32 @@ impl Runner {
         *self.destroy_button.borrow_mut() = Some(b.clone());
     }
 
-    fn set_task_buttons(&self, enabled: bool) {
-        if let Some(b) = self.active_button.borrow_mut().as_mut() {
-            if !b.was_deleted() {
-                if enabled {
-                    b.activate();
-                } else {
-                    b.deactivate();
-                }
-            }
-        }
-
-        if let Some(b) = self.destroy_button.borrow_mut().as_mut() {
-            if !b.was_deleted() {
-                if enabled {
-                    b.activate();
-                } else {
-                    b.deactivate();
-                }
-            }
-        }
-    }
-
     pub fn meta(&self) -> meta::SharedMeta {
         self.meta.clone()
     }
 
     pub fn is_busy(&self) -> bool {
-        self.busy.get()
+        !self.active_buttons.borrow().is_empty()
     }
 
-    pub fn spawn<F>(&self, active_button: Button, f: F)
+    pub fn spawn<F>(&self, mut active_button: Button, f: F)
     where
         F: FnOnce(&TaskCtx) + Send + 'static,
     {
-        if self.busy.get() {
-            return;
+        let id = self.next_task_id.get() + 1;
+        self.next_task_id.set(id);
+
+        active_button.deactivate();
+
+        self.active_buttons
+            .borrow_mut()
+            .push((id, active_button));
+
+        if let Some(button) = self.destroy_button.borrow_mut().as_mut() {
+            if !button.was_deleted() {
+                button.deactivate();
+            }
         }
-
-        self.busy.set(true);
-
-        *self.active_button.borrow_mut() = Some(active_button);
-
-        self.set_task_buttons(false);
 
         let tx = self.tx.clone();
         let meta = self.meta.clone();
@@ -140,17 +123,34 @@ impl Runner {
                 std::panic::AssertUnwindSafe(|| f(&ctx))
             );
 
-            let _ = tx.send(Msg::Done);
+            let _ = tx.send(Msg::Done(id));
         });
     }
 
     fn handle(&self, display: &mut TextDisplay, m: Msg) {
         match m {
             Msg::Line(s) => super::widgets::append_log(display, &s),
-            Msg::Done => {
-                self.set_task_buttons(true);
-                self.active_button.borrow_mut().take();
-                self.busy.set(false);
+            Msg::Done(id) => {
+                let mut buttons = self.active_buttons.borrow_mut();
+
+                if let Some(index) = buttons.iter().position(|(task_id, _)| *task_id == id) {
+                    let (_, mut button) = buttons.remove(index);
+
+                    if !button.was_deleted() {
+                        button.activate();
+                    }
+                }
+
+                let no_tasks_running = buttons.is_empty();
+                drop(buttons);
+
+                if no_tasks_running {
+                    if let Some(button) = self.destroy_button.borrow_mut().as_mut() {
+                        if !button.was_deleted() {
+                            button.activate();
+                        }
+                    }
+                }
             }
             Msg::Popup(title, text) => dialogs::log_popup(&title, &text),
             Msg::AskRestart => {
