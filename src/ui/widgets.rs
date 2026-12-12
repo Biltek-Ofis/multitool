@@ -2,8 +2,10 @@ use fltk::{
     button::Button,
     enums::{Align, Color, Font, FrameType},
     frame::Frame,
+    image::PngImage,
     prelude::*,
     text::{TextBuffer, TextDisplay, WrapMode},
+    window::Window,
 };
 
 pub const PRIMARY: u32 = 0x2D6CDF;
@@ -66,5 +68,13 @@ pub fn append_log(d: &mut TextDisplay, s: &str) {
         let n = buf.length();
         d.set_insert_position(n);
         d.show_insert_position();
+    }
+}
+
+pub fn set_window_icon(win: &mut Window) {
+    let icon_data = include_bytes!("../../assets/app_icon.png");
+
+    if let Ok(icon) = PngImage::from_data(icon_data) {
+        win.set_icon(Some(icon));
     }
 }

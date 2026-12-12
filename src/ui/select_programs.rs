@@ -59,6 +59,7 @@ pub fn show(meta: &SharedMeta) {
             w.hide();
         }
     });
+    widgets::set_window_icon(&mut win);
     win.show();
     while win.shown() {
         app::wait();

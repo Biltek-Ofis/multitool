@@ -81,6 +81,7 @@ pub fn ask() -> bool {
             w.hide();
         }
     });
+    widgets::set_window_icon(&mut win);
     win.show();
     let _ = secret.take_focus();
     while win.shown() {

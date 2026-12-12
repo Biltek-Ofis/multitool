@@ -158,6 +158,7 @@ pub fn run(meta: SharedMeta) {
             }
         });
     }
+    widgets::set_window_icon(&mut win);
     win.show();
 }
 

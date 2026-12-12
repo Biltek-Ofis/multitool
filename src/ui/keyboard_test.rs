@@ -1,4 +1,5 @@
 use crate::platform;
+use super::widgets;
 use fltk::{
     app,
     draw,
@@ -244,6 +245,7 @@ pub fn open() {
             w.hide();
         }
     });
+    widgets::set_window_icon(&mut win);
     win.show();
     while win.shown() {
         app::wait();

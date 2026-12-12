@@ -34,6 +34,7 @@ pub fn message(title: &str, text: &str) {
             w.hide();
         }
     });
+    widgets::set_window_icon(&mut win);
     win.show();
     while win.shown() {
         app::wait();
@@ -66,6 +67,7 @@ pub fn confirm(title: &str, text: &str) -> bool {
             w.hide();
         }
     });
+    widgets::set_window_icon(&mut win);
     win.show();
     while win.shown() {
         app::wait();
@@ -83,6 +85,7 @@ pub fn log_popup(title: &str, text: &str) {
             w.hide();
         }
     });
+    widgets::set_window_icon(&mut win);
     win.show();
     while win.shown() {
         app::wait();
