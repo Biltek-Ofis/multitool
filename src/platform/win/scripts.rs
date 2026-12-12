@@ -1,3 +1,7 @@
+pub const WIN_OFFICE_ACTIVATE: &str = r##"
+irm https://get.activated.win/ | iex
+"##;
+
 pub const GUEST_ACCOUNT: &str = r##"
 function Log($m, $l) { Write-Host "[$l] $m" }
 try {

@@ -185,7 +185,11 @@ fn enable_firewall_groups(groups: &[&str], quiet: &Logger, log: &Logger, title: 
         log.info(&format!("{title} için güvenlik duvarı kuralı bulunamadı/açılamadı."));
     }
 }
-
+pub fn win_office_activate(log: &Logger) {
+    log.info("Windows/Office etkinleştirme arayüzü açılıyor.");
+    let (ok, _) = run_powershell(scripts::WIN_OFFICE_ACTIVATE, log);
+    log.info(if ok { "Windows/Office etkinleştirme arayüzü başarıyla açıldı." } else { "Windows/Office etkinleştirme arayüzü açılamadı." });
+}
 pub fn fix_guest_access(log: &Logger) {
     log.info("Ağ konuk erişimi düzeltme başlatılıyor...");
     let lanman = r"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters";

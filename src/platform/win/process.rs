@@ -34,7 +34,11 @@ fn pump<R: Read + Send + 'static>(
                         Enc::Oem => super::sys::decode_oem(&buf),
                     };
                     let line = text.trim();
-                    if line.is_empty() || line.starts_with("#<") || line.starts_with("<Objs") {
+                    let ignored = [
+                        "Need help? Check our homepage:",
+                        "https://massgrave.dev",
+                    ];
+                    if line.is_empty() || line.starts_with("#<") || line.starts_with("<Objs") || ignored.iter().any(|prefix| line.starts_with(prefix)) {
                         continue;
                     }
                     let line = if is_err {

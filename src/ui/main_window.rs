@@ -46,10 +46,11 @@ pub fn run(meta: SharedMeta) {
     let bx = x1 + 20;
     let mut btn_gerekli = widgets::primary_button(bx, top, iw - 54, 42, "Gerekli Programlar && Ayarlar");
     let mut btn_sec = widgets::primary_button(bx + iw - 46, top, 46, 42, "Seç");
-    let mut btn_remote = widgets::primary_button(bx, top + step, iw, 42, "Uzak Bağlantı Programlarını Kur");
-    let mut btn_gpu = widgets::primary_button(bx, top + step * 2, iw, 42, "Ekran Kartı Driverlarını Kur");
-    let mut btn_test = widgets::primary_button(bx, top + step * 3, iw, 42, "Test Programlarını Kur");
-    let mut btn_klavye = widgets::primary_button(bx, top + step * 4, iw, 42, "Klavye && Mouse Test Programını Aç");
+    let mut btn_win_office = widgets::primary_button(bx, top + step, iw, 42, "Windows / Office Etkinleştirme");
+    let mut btn_remote = widgets::primary_button(bx, top + step * 2, iw, 42, "Uzak Bağlantı Programlarını Kur");
+    let mut btn_gpu = widgets::primary_button(bx, top + step * 3, iw, 42, "Ekran Kartı Driverlarını Kur");
+    let mut btn_test = widgets::primary_button(bx, top + step * 4, iw, 42, "Test Programlarını Kur");
+    let mut btn_klavye = widgets::primary_button(bx, top + step * 5, iw, 42, "Klavye && Mouse Test Programını Aç");
 
     let bx2 = x2 + 20;
     let mut btn_konuk = widgets::primary_button(bx2, top, iw, 42, "Ağ Görmeme / Konuk Erişimi");
@@ -85,6 +86,7 @@ pub fn run(meta: SharedMeta) {
             ctx.select_programs();
         }
     });
+    on_click(&mut btn_win_office, &runner, |ctx| platform::tweaks::win_office_activate(&ctx.log));
     on_click(&mut btn_remote, &runner, |ctx| {
         ctx.log.info("Uzak Bağlantı Programları kurulumu başlatılıyor...");
         if let Some(meta) = ctx.meta() {

@@ -93,6 +93,9 @@ pub mod tweaks {
         unsupported(l);
         PrinterFix::Done
     }
+    pub fn win_office_activate(log: &Logger) {
+        unsupported(l)
+    }
     pub fn install_missing_features(l: &Logger) {
         unsupported(l)
     }
