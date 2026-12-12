@@ -1,6 +1,6 @@
 [package]
 name = "biltek-multitool"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2021"
 description = "Biltek Ofis ve Bilişim Sistemleri Teknik Servis Ekibine Özel Multitool"
 build = "build.rs"

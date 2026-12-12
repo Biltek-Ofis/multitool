@@ -1,4 +1,4 @@
-pub const APP_VERSION: &str = "2.0.0";
+pub const APP_VERSION: &str = "2.0.1";
 pub const META_URL: &str =
     "https://github.com/Biltek-Ofis/multitool-downloads/releases/download/latest/meta.xml";
 pub const UPDATE_EXE_URL: &str =
