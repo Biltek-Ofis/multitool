@@ -84,18 +84,24 @@ impl Runner {
         !self.active_buttons.borrow().is_empty()
     }
 
-    pub fn spawn<F>(&self, mut active_button: Button, f: F)
+    pub fn spawn<F>(&self, active_button: Button, f: F)
+    where
+        F: FnOnce(&TaskCtx) + Send + 'static,
+    {
+        self.spawn_with_buttons(vec![active_button], f);
+    }
+
+    pub fn spawn_with_buttons<F>(&self, mut active_buttons: Vec<Button>, f: F)
     where
         F: FnOnce(&TaskCtx) + Send + 'static,
     {
         let id = self.next_task_id.get() + 1;
         self.next_task_id.set(id);
 
-        active_button.deactivate();
-
-        self.active_buttons
-            .borrow_mut()
-            .push((id, active_button));
+        for button in &mut active_buttons {
+            button.deactivate();
+            self.active_buttons.borrow_mut().push((id, button.clone()));
+        }
 
         if let Some(button) = self.destroy_button.borrow_mut().as_mut() {
             if !button.was_deleted() {
@@ -133,11 +139,17 @@ impl Runner {
             Msg::Done(id) => {
                 let mut buttons = self.active_buttons.borrow_mut();
 
-                if let Some(index) = buttons.iter().position(|(task_id, _)| *task_id == id) {
-                    let (_, mut button) = buttons.remove(index);
+                let mut index = 0;
 
-                    if !button.was_deleted() {
-                        button.activate();
+                while index < buttons.len() {
+                    if buttons[index].0 == id {
+                        let (_, mut button) = buttons.remove(index);
+
+                        if !button.was_deleted() {
+                            button.activate();
+                        }
+                    } else {
+                        index += 1;
                     }
                 }
 

@@ -69,18 +69,31 @@ pub fn run(meta: SharedMeta) {
     let runner = Runner::new(log, meta);
     runner.set_destroy_button(&btn_imha);
 
-    on_click(&mut btn_gerekli, &runner, |ctx| {
-        let log = &ctx.log;
-        log.info("Program kurulumları başlatılıyor...");
-        if let Some(meta) = ctx.meta() {
-            installer::install_category(&meta, Category::Standart, log);
-        }
-        log.info("Ayarlar Yapılıyor");
-        platform::tweaks::enable_desktop_icons(log);
-        platform::tweaks::apply_theme(log);
-        log.info("Ağ ayarları Yapılıyor");
-        platform::tweaks::network_settings(log);
-    });
+    {
+        let r = runner.clone();
+        let buttons = vec![btn_gerekli.clone(), btn_sec.clone()];
+
+        btn_gerekli.set_callback(move |_| {
+            let buttons = buttons.clone();
+
+            r.spawn_with_buttons(buttons, |ctx| {
+                let log = &ctx.log;
+
+                log.info("Program kurulumları başlatılıyor...");
+
+                if let Some(meta) = ctx.meta() {
+                    installer::install_category(&meta, Category::Standart, log);
+                }
+
+                log.info("Ayarlar Yapılıyor");
+                platform::tweaks::enable_desktop_icons(log);
+                platform::tweaks::apply_theme(log);
+
+                log.info("Ağ ayarları Yapılıyor");
+                platform::tweaks::network_settings(log);
+            });
+        });
+    }
     on_click(&mut btn_sec, &runner, |ctx| {
         if ctx.meta().is_some() {
             ctx.select_programs();
