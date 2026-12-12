@@ -8,7 +8,8 @@ fn main() {
         res.set_manifest_file("assets/app.manifest");
         res.set("ProductName", "BiltekMultiTool");
         res.set("CompanyName", "Biltek Ofis ve Bilişim Sistemleri");
-        res.set("FileDescription", "Biltek MultiTool");
+        res.set("FileDescription", "BiltekMultiTool");
+        res.set("LegalCopyright", "Copyright © 2026 Biltek Ofis ve Bil. Sis. Tüm Hakları Saklıdır.");
         if let Err(e) = res.compile() {
             println!("cargo:warning=Windows kaynakları derlenemedi: {e}");
         }
