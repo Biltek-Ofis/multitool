@@ -72,7 +72,7 @@ fn build() -> Vec<Key> {
     b.row(1, &[
         K("\"", 0xC0, 48), K("1", 0x31, 48), K("2", 0x32, 48), K("3", 0x33, 48), K("4", 0x34, 48),
         K("5", 0x35, 48), K("6", 0x36, 48), K("7", 0x37, 48), K("8", 0x38, 48), K("9", 0x39, 48),
-        K("0", 0x30, 48), K("*", 0xDF, 48), K("-", 0xBD, 48), K("←", 0x08, 60),
+        K("0", 0x30, 48), K("*", 0xDF, 48), K("-", 0xBD, 48), K("←", 0x08, 65),
     ]);
     b.row(2, &[
         K("Tab", 0x09, 68), K("Q", 0x51, 48), K("W", 0x57, 48), K("E", 0x45, 48), K("R", 0x52, 48),
@@ -171,9 +171,13 @@ pub fn open() {
                 } else {
                     (Color::Black, Color::White)
                 };
-                let r = if k.w == k.h { k.h / 2 } else { 10 };
                 draw::set_draw_color(bg);
-                draw::draw_rounded_rectf(w.x() + k.x, w.y() + k.y, k.w, k.h, r);
+
+                if k.w == k.h {
+                    draw::draw_pie(w.x() + k.x, w.y() + k.y, k.w, k.h, 0.0, 360.0);
+                } else {
+                    draw::draw_rounded_rectf(w.x() + k.x, w.y() + k.y, k.w, k.h, 8);
+                }
                 draw::set_draw_color(fg);
                 draw::set_font(Font::Helvetica, 12);
                 draw::draw_text2(k.label, w.x() + k.x, w.y() + k.y, k.w, k.h, Align::Center);
