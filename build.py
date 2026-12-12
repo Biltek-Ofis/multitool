@@ -24,28 +24,32 @@ def make_parser():
     parser.add_argument(
         '--run',
         action='store_true',
-        help='Uygulamayi direk calistirir'
+        help='Uygulamayı direk calıştırır (Yönetici Mod Gerekir)'
     )
     parser.add_argument(
         '--x64',
         action='store_true',
-        help='Sadece 64-Bit\\i build et'
+        help='Sadece 64-Bit buildi başlat'
     )
     parser.add_argument(
         '--x32',
         action='store_true',
-        help='Sadece 32-Bit\\i build et'
+        help='Sadece 32-Bit buildi başlat'
     )
     parser.add_argument(
         '--all',
         action='store_true',
-        help='Tumunu build et'
+        help='Tüm buildleri başlat'
     )
     return parser
 
 def build():
     parser = make_parser()
     args = parser.parse_args()
+
+    if not args.run and not args.all and not args.x64 and not args.x32:
+        parser.print_help(sys.stderr)
+        return
     
     system2("rustup toolchain install 1.77.2")
     system2("rustup target add x86_64-pc-windows-msvc i686-pc-windows-msvc --toolchain 1.77.2")
@@ -55,7 +59,7 @@ def build():
     if not args.x64 and not args.x32:
         args.all = True
     if args.x64 or args.all:
-        print("Genel build basliyor...")
+        print("64-Bit build basliyor...")
         system2("cargo +1.77.2 build --release --target x86_64-pc-windows-msvc")
         bit64target = "target/x86_64-pc-windows-msvc/release/biltek-multitool.exe"
         sign_windows(bit64target)
